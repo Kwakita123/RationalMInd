@@ -1,3 +1,4 @@
+```html
 {% extends "base.html" %}
 
 {% block title %}
@@ -7,6 +8,10 @@ Rational Decision | RationalMind
 {% block content %}
 
 <main class="decision-container">
+
+    <!-- ================================================= -->
+    <!-- HEADER -->
+    <!-- ================================================= -->
 
     <section class="decision-header">
 
@@ -19,42 +24,59 @@ Rational Decision | RationalMind
         </h1>
 
         <p>
-            Use this framework to separate facts from
-            assumptions, compare alternatives, and
-            consider consequences before making a decision.
+            A simple framework for slowing down, comparing
+            your options, and making a thoughtful choice.
         </p>
 
     </section>
 
 
     <!-- ================================================= -->
-    <!-- PRIVACY NOTICE -->
+    <!-- PRIVACY -->
     <!-- ================================================= -->
 
     <section class="privacy-notice">
 
         <strong>
-            Your privacy matters.
+            🔒 Your privacy matters.
         </strong>
 
         <p>
             Your decision responses are private to you.
             The creator cannot view the details you enter,
-            including your situation, goals, reasoning,
-            options, or decision history. RationalMind may
-            use limited anonymous emotional data, such as
-            emotion and intensity, to understand overall
-            patterns. Your personal responses are not
-            displayed with your name or other identifying
-            information.
+            including your situation, options, or reasoning.
         </p>
 
     </section>
 
 
-    <form method="POST" class="decision-form">
+    <!-- ================================================= -->
+    <!-- MESSAGE -->
+    <!-- ================================================= -->
 
+    {% if message %}
+
+    <div class="success-message">
+        {{ message }}
+    </div>
+
+    {% endif %}
+
+
+    <!-- ================================================= -->
+    <!-- FORM -->
+    <!-- ================================================= -->
+
+    {% if not result %}
+
+    <form
+        method="POST"
+        class="decision-form">
+
+
+        <!-- ================================================= -->
         <!-- STEP 1 -->
+        <!-- ================================================= -->
 
         <div class="decision-step">
 
@@ -63,23 +85,24 @@ Rational Decision | RationalMind
             </span>
 
             <h2>
-                What decision are you facing?
+                Define the decision
             </h2>
 
             <p>
-                Describe the situation without deciding what
-                the answer should be yet.
+                What are you trying to decide?
             </p>
 
             <textarea
                 name="situation"
-                placeholder="What are you trying to decide?"
+                placeholder="What decision are you facing?"
                 required></textarea>
 
         </div>
 
 
+        <!-- ================================================= -->
         <!-- STEP 2 -->
+        <!-- ================================================= -->
 
         <div class="decision-step">
 
@@ -88,22 +111,126 @@ Rational Decision | RationalMind
             </span>
 
             <h2>
-                What is your actual goal?
+                Compare your options
             </h2>
 
             <p>
-                What outcome matters most to you?
+                What are the two choices you are considering?
             </p>
 
-            <textarea
-                name="goal"
-                placeholder="What am I ultimately trying to achieve?"
-                required></textarea>
+
+            <label>
+                Option A
+            </label>
+
+            <input
+                type="text"
+                name="option_a"
+                placeholder="First option"
+                required>
+
+
+            <label>
+                Option B
+            </label>
+
+            <input
+                type="text"
+                name="option_b"
+                placeholder="Second option"
+                required>
+
+
+            <label>
+                What matters most?
+            </label>
+
+            <p class="form-help">
+                Select anything that could influence your decision.
+            </p>
+
+
+            <div class="decision-factors">
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="Goals">
+
+                    Goals
+
+                </label>
+
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="Time">
+
+                    Time
+
+                </label>
+
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="Cost">
+
+                    Cost
+
+                </label>
+
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="Risk">
+
+                    Risk
+
+                </label>
+
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="People affected">
+
+                    People affected
+
+                </label>
+
+
+                <label class="factor-option">
+
+                    <input
+                        type="checkbox"
+                        name="factors"
+                        value="Long-term impact">
+
+                    Long-term impact
+
+                </label>
+
+            </div>
 
         </div>
 
 
+        <!-- ================================================= -->
         <!-- STEP 3 -->
+        <!-- ================================================= -->
 
         <div class="decision-step">
 
@@ -112,173 +239,44 @@ Rational Decision | RationalMind
             </span>
 
             <h2>
-                What are the facts?
+                Make your choice
             </h2>
 
             <p>
-                List information that you can reasonably verify.
+                Which option are you leaning toward?
             </p>
 
-            <textarea
-                name="facts"
-                placeholder="What do I actually know?"
-                required></textarea>
 
-        </div>
+            <div class="choice-options">
 
 
-        <!-- STEP 4 -->
+                <label class="choice-option">
 
-        <div class="decision-step">
+                    <input
+                        type="radio"
+                        name="decision_choice"
+                        value="Option A"
+                        required>
 
-            <span class="step-number">
-                04
-            </span>
-
-            <h2>
-                What assumptions are you making?
-            </h2>
-
-            <p>
-                Identify things you believe may be true but
-                cannot completely verify.
-            </p>
-
-            <textarea
-                name="assumptions"
-                placeholder="What am I assuming?"
-                required></textarea>
-
-        </div>
-
-
-        <!-- OPTIONS -->
-
-        <div class="decision-options">
-
-            <div class="option-card">
-
-                <span class="step-number">
-                    05A
-                </span>
-
-                <h2>
                     Option A
-                </h2>
 
-                <input
-                    name="option_a"
-                    placeholder="Describe option A"
-                    required>
-
-                <label>
-                    Potential benefits
                 </label>
 
-                <textarea
-                    name="benefits_a"
-                    placeholder="What could go well?"
-                    required></textarea>
 
-                <label>
-                    Potential drawbacks
-                </label>
+                <label class="choice-option">
 
-                <textarea
-                    name="drawbacks_a"
-                    placeholder="What could go wrong?"
-                    required></textarea>
+                    <input
+                        type="radio"
+                        name="decision_choice"
+                        value="Option B">
 
-            </div>
-
-
-            <div class="option-card">
-
-                <span class="step-number">
-                    05B
-                </span>
-
-                <h2>
                     Option B
-                </h2>
 
-                <input
-                    name="option_b"
-                    placeholder="Describe option B"
-                    required>
-
-                <label>
-                    Potential benefits
                 </label>
 
-                <textarea
-                    name="benefits_b"
-                    placeholder="What could go well?"
-                    required></textarea>
-
-                <label>
-                    Potential drawbacks
-                </label>
-
-                <textarea
-                    name="drawbacks_b"
-                    placeholder="What could go wrong?"
-                    required></textarea>
 
             </div>
 
-        </div>
-
-
-        <!-- CONSEQUENCES -->
-
-        <div class="decision-step">
-
-            <span class="step-number">
-                06
-            </span>
-
-            <h2>
-                Consider the time horizon.
-            </h2>
-
-            <label>
-                What are the short-term consequences?
-            </label>
-
-            <textarea
-                name="short_term"
-                placeholder="What happens immediately?"
-                required></textarea>
-
-            <label>
-                What are the long-term consequences?
-            </label>
-
-            <textarea
-                name="long_term"
-                placeholder="What could happen weeks, months, or years from now?"
-                required></textarea>
-
-        </div>
-
-
-        <!-- CHOICE -->
-
-        <div class="decision-step">
-
-            <span class="step-number">
-                07
-            </span>
-
-            <h2>
-                What are you choosing?
-            </h2>
-
-            <input
-                name="decision_choice"
-                placeholder="Option A, Option B, or another approach?"
-                required>
 
             <label>
                 Why?
@@ -286,11 +284,15 @@ Rational Decision | RationalMind
 
             <textarea
                 name="reasoning"
-                placeholder="Explain your reasoning."
+                placeholder="What makes this choice seem right for you?"
                 required></textarea>
 
         </div>
 
+
+        <!-- ================================================= -->
+        <!-- SUBMIT -->
+        <!-- ================================================= -->
 
         <button
             type="submit"
@@ -302,153 +304,85 @@ Rational Decision | RationalMind
 
     </form>
 
+    {% endif %}
 
-    <!-- RESULTS -->
+
+    <!-- ================================================= -->
+    <!-- RESULT -->
+    <!-- ================================================= -->
 
     {% if result %}
 
     <section class="decision-result">
 
+
         <p class="eyebrow">
             YOUR ANALYSIS
         </p>
 
+
         <h2>
-            You examined the decision before acting.
+            You paused before making your choice.
         </h2>
 
+
+        <!-- ================================================= -->
+        <!-- USER SUMMARY -->
+        <!-- ================================================= -->
 
         <div class="decision-summary">
 
 
-            <!-- GOAL -->
-
             <div class="summary-card">
 
                 <strong>
-                    Your Goal
+                    The Decision
                 </strong>
 
                 <p>
-                    {{ result.goal }}
+                    {{ result["situation"] }}
                 </p>
 
             </div>
 
 
-            <!-- FACTS -->
-
             <div class="summary-card">
 
                 <strong>
-                    Facts
+                    Your Options
                 </strong>
 
                 <p>
-                    {{ result.facts }}
+                    <strong>
+                        Option A:
+                    </strong>
+
+                    {{ result["option_a"] }}
+                </p>
+
+                <p>
+                    <strong>
+                        Option B:
+                    </strong>
+
+                    {{ result["option_b"] }}
                 </p>
 
             </div>
 
 
-            <!-- ASSUMPTIONS -->
-
             <div class="summary-card">
 
                 <strong>
-                    Assumptions
+                    What Matters Most
                 </strong>
 
                 <p>
-                    {{ result.assumptions }}
+                    {{ result["factors"] }}
                 </p>
 
             </div>
 
-
-            <!-- OPTION A -->
-
-            <div class="summary-card">
-
-                <strong>
-                    Option A
-                </strong>
-
-                <p>
-                    <strong>Choice:</strong>
-                    {{ result.option_a }}
-                </p>
-
-                <p>
-                    <strong>Benefits:</strong>
-                    {{ result.benefits_a }}
-                </p>
-
-                <p>
-                    <strong>Drawbacks:</strong>
-                    {{ result.drawbacks_a }}
-                </p>
-
-            </div>
-
-
-            <!-- OPTION B -->
-
-            <div class="summary-card">
-
-                <strong>
-                    Option B
-                </strong>
-
-                <p>
-                    <strong>Choice:</strong>
-                    {{ result.option_b }}
-                </p>
-
-                <p>
-                    <strong>Benefits:</strong>
-                    {{ result.benefits_b }}
-                </p>
-
-                <p>
-                    <strong>Drawbacks:</strong>
-                    {{ result.drawbacks_b }}
-                </p>
-
-            </div>
-
-
-            <!-- SHORT TERM -->
-
-            <div class="summary-card">
-
-                <strong>
-                    Short-Term Consequences
-                </strong>
-
-                <p>
-                    {{ result.short_term }}
-                </p>
-
-            </div>
-
-
-            <!-- LONG TERM -->
-
-            <div class="summary-card">
-
-                <strong>
-                    Long-Term Consequences
-                </strong>
-
-                <p>
-                    {{ result.long_term }}
-                </p>
-
-            </div>
-
-
-            <!-- FINAL CHOICE -->
 
             <div class="summary-card">
 
@@ -457,38 +391,94 @@ Rational Decision | RationalMind
                 </strong>
 
                 <p>
-                    {{ result.decision_choice }}
+                    {{ result["decision_choice"] }}
                 </p>
 
             </div>
 
+
+            <div class="reasoning-card">
+
+                <strong>
+                    Your Reasoning
+                </strong>
+
+                <p>
+                    {{ result["reasoning"] }}
+                </p>
+
+            </div>
+
+
         </div>
 
 
-        <!-- REASONING -->
+        <!-- ================================================= -->
+        <!-- FULL AI ANALYSIS -->
+        <!-- ================================================= -->
 
-        <div class="reasoning-card">
+        {% if result["analysis"] %}
 
-            <strong>
-                Your Reasoning
-            </strong>
+        <section class="analysis-card">
+
+            <p class="eyebrow">
+                RATIONALMIND ANALYSIS
+            </p>
+
+            <h3>
+                What RationalMind noticed
+            </h3>
+
+            <div class="ai-analysis">
+                {{ result["analysis"] }}
+            </div>
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- ================================================= -->
+        <!-- BEFORE YOU ACT -->
+        <!-- ================================================= -->
+
+        <div class="decision-reflection">
+
+            <p class="eyebrow">
+                BEFORE YOU ACT
+            </p>
+
+            <h3>
+                A few things worth considering
+            </h3>
 
             <p>
-                {{ result.reasoning }}
+                What assumption would most change your decision
+                if it turned out to be wrong?
+            </p>
+
+            <p>
+                Are you comfortable with both the immediate
+                and longer-term consequences?
+            </p>
+
+            <p>
+                Does your choice still make sense from another
+                reasonable perspective?
             </p>
 
         </div>
 
 
-        <!-- MESSAGE -->
-
         <p class="decision-message">
 
             A rational decision does not require certainty.
-            It requires awareness of your goals, assumptions,
-            tradeoffs, and uncertainty.
+            It requires awareness of what matters,
+            what is uncertain, and what tradeoffs you are
+            willing to accept.
 
         </p>
+
 
     </section>
 
@@ -498,3 +488,4 @@ Rational Decision | RationalMind
 </main>
 
 {% endblock %}
+```
