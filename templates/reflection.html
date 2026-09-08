@@ -1,3 +1,4 @@
+```html
 {% extends "base.html" %}
 
 {% block title %}
@@ -8,48 +9,53 @@ Daily Reflection | RationalMind
 
 <main class="page-container">
 
-```
-<!-- ================================================= -->
-<!-- HEADER -->
-<!-- ================================================= -->
+    <!-- ================================================= -->
+    <!-- HEADER -->
+    <!-- ================================================= -->
 
-<section class="dashboard-header">
+    <section class="dashboard-header">
 
-    <p class="eyebrow">
-        RationalMind
-    </p>
+        <p class="eyebrow">
+            RATIONALMIND
+        </p>
 
-    <h1>
-        Daily Reflection
-    </h1>
+        <h1>
+            Daily Reflection
+        </h1>
 
-    <p>
-        Take a moment to examine your thoughts, emotions, and reactions.
-    </p>
+        <p>
+            Take a moment to examine your thoughts,
+            emotions, and reactions.
+        </p>
 
-</section>
-
-
-<!-- ================================================= -->
-<!-- PRIVACY NOTICE -->
-<!-- ================================================= -->
-
-<div class="privacy-notice">
-
-    <strong>🔒 Your Privacy</strong>
-
-    Your personal reflection content is private and is not viewed by the
-    creator. Only anonymous emotional data and aggregate information may
-    be used for analytics.
-
-</div>
+    </section>
 
 
-<!-- ================================================= -->
-<!-- FEEDBACK REQUIRED MESSAGE -->
-<!-- ================================================= -->
+    <!-- ================================================= -->
+    <!-- PRIVACY -->
+    <!-- ================================================= -->
 
-{% if feedback_required %}
+    <section class="privacy-notice">
+
+        <strong>
+            🔒 Your privacy matters.
+        </strong>
+
+        <p>
+            Your personal reflection content is private
+            and is not viewed by the creator. Anonymous
+            emotional data and aggregate information may
+            be used for analytics.
+        </p>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- FEEDBACK REQUIRED -->
+    <!-- ================================================= -->
+
+    {% if feedback_required %}
 
     <section class="feedback-required">
 
@@ -58,401 +64,353 @@ Daily Reflection | RationalMind
         </h2>
 
         <p>
-            Before creating another reflection, please complete the
-            feedback for your most recent reflection.
+            Before creating another reflection, please complete
+            the feedback for your most recent reflection.
         </p>
 
         <p>
-            Your feedback helps improve RationalMind while keeping your
-            personal reflection content private.
+            Your feedback helps improve RationalMind.
         </p>
 
-        <a href="/feedback" class="button">
+        <a
+            href="/feedback"
+            class="button">
+
             Complete Feedback
+
         </a>
 
     </section>
 
-{% endif %}
+    {% endif %}
 
 
-<!-- ================================================= -->
-<!-- MESSAGE -->
-<!-- ================================================= -->
+    <!-- ================================================= -->
+    <!-- MESSAGE -->
+    <!-- ================================================= -->
 
-{% if message %}
+    {% if message %}
 
     <div class="success-message">
         {{ message }}
     </div>
 
-{% endif %}
+    {% endif %}
 
 
-<!-- ================================================= -->
-<!-- REFLECTION FORM -->
-<!-- ================================================= -->
+    <!-- ================================================= -->
+    <!-- FORM -->
+    <!-- ================================================= -->
 
-{% if not feedback_required %}
+    {% if not feedback_required %}
 
-    <form method="POST">
-
-        <!-- 01 -->
-
-        <label>
-            01 — What happened?
-        </label>
-
-        <p class="form-help">
-            Describe the situation or event that you want to reflect on.
-        </p>
-
-        <textarea
-            name="situation"
-            required></textarea>
+    <form
+        method="POST"
+        class="reflection-form">
 
 
-        <!-- 02 -->
+        <!-- ================================================= -->
+        <!-- STEP 1 -->
+        <!-- ================================================= -->
 
-        <label>
-            02 — What are you feeling?
-        </label>
+        <div class="reflection-step">
 
-        <p class="form-help">
-            Identify the emotion you are experiencing.
-        </p>
+            <span class="step-number">
+                01
+            </span>
 
-        <input
-            type="text"
-            name="emotion"
-            id="emotion"
-            required>
+            <h2>
+                What happened?
+            </h2>
 
+            <p class="form-help">
+                Describe the situation or event you want
+                to reflect on.
+            </p>
 
-        <!-- EMOTION DIRECTION -->
-
-        <label>
-            Is this emotion positive or negative?
-        </label>
-
-        <p class="form-help">
-            Choose the direction of the emotion before selecting its
-            intensity.
-        </p>
-
-
-        <div class="rating-options">
-
-            <label>
-
-                <input
-                    type="radio"
-                    name="emotion_direction"
-                    value="negative"
-                    required
-                    onchange="setIntensityRange('negative')">
-
-                Negative
-
-            </label>
-
-
-            <label>
-
-                <input
-                    type="radio"
-                    name="emotion_direction"
-                    value="positive"
-                    onchange="setIntensityRange('positive')">
-
-                Positive
-
-            </label>
+            <textarea
+                name="situation"
+                placeholder="Describe what happened..."
+                required></textarea>
 
         </div>
 
 
-        <!-- INTENSITY -->
+        <!-- ================================================= -->
+        <!-- STEP 2 -->
+        <!-- ================================================= -->
 
-        <label for="intensity">
-            How intense is the emotion?
-        </label>
+        <div class="reflection-step">
 
-        <p class="form-help">
-            Select an intensity from 1 to 5. Negative emotions use
-            negative values and positive emotions use positive values.
-        </p>
-
-
-        <div class="intensity-container">
-
-            <span id="intensity-min">
-                -5
+            <span class="step-number">
+                02
             </span>
 
+            <h2>
+                What are you feeling?
+            </h2>
+
+            <p class="form-help">
+                Identify the main emotion you are experiencing.
+            </p>
 
             <input
-                type="range"
-                name="intensity"
-                id="intensity"
-                min="-5"
-                max="-1"
-                value="-3"
-                step="1"
-                disabled
-                oninput="updateIntensityValue(this.value)"
-            >
+                type="text"
+                name="emotion"
+                placeholder="e.g. frustrated, excited, disappointed"
+                required>
 
 
-            <span id="intensity-max">
-                -1
-            </span>
+            <label>
+                Is the emotion positive or negative?
+            </label>
+
+
+            <div class="rating-options">
+
+                <label>
+
+                    <input
+                        type="radio"
+                        name="emotion_direction"
+                        value="negative"
+                        required
+                        onchange="setIntensityRange('negative')">
+
+                    Negative
+
+                </label>
+
+
+                <label>
+
+                    <input
+                        type="radio"
+                        name="emotion_direction"
+                        value="positive"
+                        onchange="setIntensityRange('positive')">
+
+                    Positive
+
+                </label>
+
+            </div>
+
+
+            <label for="intensity">
+                How intense is the emotion?
+            </label>
+
+
+            <p class="form-help">
+                Choose an intensity from 1 to 5.
+            </p>
+
+
+            <div class="intensity-container">
+
+                <span id="intensity-min">
+                    -5
+                </span>
+
+
+                <input
+                    type="range"
+                    name="intensity"
+                    id="intensity"
+                    min="-5"
+                    max="-1"
+                    value="-3"
+                    step="1"
+                    disabled
+                    oninput="updateIntensityValue(this.value)"
+                >
+
+
+                <span id="intensity-max">
+                    -1
+                </span>
+
+            </div>
+
+
+            <output
+                id="intensity-value"
+                for="intensity">
+
+                Select an emotion direction
+
+            </output>
 
         </div>
 
 
-        <output
-            id="intensity-value"
-            for="intensity">
+        <!-- ================================================= -->
+        <!-- STEP 3 -->
+        <!-- ================================================= -->
 
-            Select an emotion direction
+        <div class="reflection-step">
 
-        </output>
+            <span class="step-number">
+                03
+            </span>
 
+            <h2>
+                What thought is behind the emotion?
+            </h2>
 
-        <!-- 03 -->
+            <p class="form-help">
+                Identify the thought, belief, or interpretation
+                connected to your emotion.
+            </p>
 
-        <label>
-            03 — What thought is behind the emotion?
-        </label>
+            <textarea
+                name="thought"
+                placeholder="What were you thinking?"
+                required></textarea>
 
-        <p class="form-help">
-            Identify the thought, belief, or interpretation connected to
-            your emotion.
-        </p>
-
-        <textarea
-            name="thought"
-            required></textarea>
-
-
-        <!-- 04 -->
-
-        <label>
-            04 — What evidence supports this thought?
-        </label>
-
-        <p class="form-help">
-            Consider the facts or observations that support your
-            interpretation.
-        </p>
-
-        <textarea
-            name="evidence"
-            required></textarea>
+        </div>
 
 
-        <!-- 05 -->
+        <!-- ================================================= -->
+        <!-- STEP 4 -->
+        <!-- ================================================= -->
 
-        <label>
-            05 — What evidence challenges this thought?
-        </label>
+        <div class="reflection-step">
 
-        <p class="form-help">
-            Consider facts or observations that may contradict or
-            complicate your interpretation.
-        </p>
+            <span class="step-number">
+                04
+            </span>
 
-        <textarea
-            name="challenging_evidence"
-            required></textarea>
+            <h2>
+                Examine the evidence
+            </h2>
 
+            <p class="form-help">
+                What facts or observations support your interpretation?
+            </p>
 
-        <!-- 06 -->
-
-        <label>
-            06 — What else could be true?
-        </label>
-
-        <p class="form-help">
-            Consider another possible explanation for the situation.
-        </p>
-
-        <textarea
-            name="alternative"
-            required></textarea>
+            <textarea
+                name="evidence"
+                placeholder="What evidence supports your interpretation?"
+                required></textarea>
 
 
-        <!-- 07 -->
+            <label>
+                What evidence challenges your interpretation?
+            </label>
 
-        <label>
-            07 — Does your response align with your goals?
-        </label>
+            <p class="form-help">
+                Consider anything that may suggest another explanation.
+            </p>
 
-        <p class="form-help">
-            Consider whether your reaction helps you move toward the
-            person you want to become.
-        </p>
+            <textarea
+                name="challenging_evidence"
+                placeholder="What might challenge your interpretation?"
+                required></textarea>
 
-        <textarea
-            name="response"
-            required></textarea>
-
-
-        <!-- 08 -->
-
-        <label>
-            08 — What did you learn?
-        </label>
-
-        <p class="form-help">
-            Summarize the most important insight you gained from this
-            reflection.
-        </p>
-
-        <textarea
-            name="insights"
-            required></textarea>
+        </div>
 
 
+        <!-- ================================================= -->
+        <!-- STEP 5 -->
+        <!-- ================================================= -->
+
+        <div class="reflection-step">
+
+            <span class="step-number">
+                05
+            </span>
+
+            <h2>
+                Consider another perspective
+            </h2>
+
+            <p class="form-help">
+                Try to consider another reasonable explanation
+                or way of viewing the situation.
+            </p>
+
+            <textarea
+                name="alternative"
+                placeholder="What is another possible perspective?"
+                required></textarea>
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- STEP 6 -->
+        <!-- ================================================= -->
+
+        <div class="reflection-step">
+
+            <span class="step-number">
+                06
+            </span>
+
+            <h2>
+                How would you like to respond?
+            </h2>
+
+            <p class="form-help">
+                Consider what response best reflects what
+                you want to do next.
+            </p>
+
+            <textarea
+                name="response"
+                placeholder="How would you like to respond?"
+                required></textarea>
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- STEP 7 -->
+        <!-- ================================================= -->
+
+        <div class="reflection-step">
+
+            <span class="step-number">
+                07
+            </span>
+
+            <h2>
+                What did you learn?
+            </h2>
+
+            <p class="form-help">
+                Write the most useful insight you want to
+                carry forward.
+            </p>
+
+            <textarea
+                name="insights"
+                placeholder="What did you learn from this?"
+                required></textarea>
+
+        </div>
+
+
+        <!-- ================================================= -->
         <!-- SUBMIT -->
+        <!-- ================================================= -->
 
-        <button type="submit">
-            Save Reflection
+        <button
+            type="submit"
+            class="reflection-submit">
+
+            Complete Reflection
+
         </button>
 
     </form>
 
-{% endif %}
-
-
-<!-- ================================================= -->
-<!-- REFLECTION HISTORY -->
-<!-- ================================================= -->
-
-{% if entries %}
-
-    <section class="reflection-history">
-
-        <h2>
-            Previous Reflections
-        </h2>
-
-
-        {% for entry in entries %}
-
-            <article class="reflection-entry">
-
-                <p class="reflection-date">
-                    {{ entry.created_at | illinois_time }}
-                </p>
-
-
-                <h3>
-                    {{ entry.emotion }}
-                </h3>
-
-
-                <p>
-
-                    <strong>
-                        Situation:
-                    </strong>
-
-                    {{ entry.situation }}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Intensity:
-                    </strong>
-
-                    {% if entry.intensity|int > 0 %}
-
-                        +{{ entry.intensity }}
-
-                    {% else %}
-
-                        {{ entry.intensity }}
-
-                    {% endif %}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Thought:
-                    </strong>
-
-                    {{ entry.thought }}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Evidence:
-                    </strong>
-
-                    {{ entry.evidence }}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Alternative:
-                    </strong>
-
-                    {{ entry.alternative }}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Response:
-                    </strong>
-
-                    {{ entry.response }}
-
-                </p>
-
-
-                <p>
-
-                    <strong>
-                        Insight:
-                    </strong>
-
-                    {{ entry.insights }}
-
-                </p>
-
-            </article>
-
-        {% endfor %}
-
-    </section>
-
-{% endif %}
-```
+    {% endif %}
 
 </main>
 
-<!-- ===================================================== -->
-
-<!-- INTENSITY JAVASCRIPT -->
-
-<!-- ===================================================== -->
 
 <script>
 
@@ -487,7 +445,7 @@ function setIntensityRange(direction) {
     }
 
 
-    else if (direction === "positive") {
+    if (direction === "positive") {
 
         slider.min = "1";
         slider.max = "5";
@@ -513,9 +471,7 @@ function updateIntensityValue(value) {
         valueDisplay.textContent =
             "+" + value;
 
-    }
-
-    else {
+    } else {
 
         valueDisplay.textContent =
             value;
@@ -527,3 +483,4 @@ function updateIntensityValue(value) {
 </script>
 
 {% endblock %}
+```
