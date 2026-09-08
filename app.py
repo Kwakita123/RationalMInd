@@ -1,8 +1,12 @@
+from multiprocessing.dummy import connection
+
 from flask import Flask, render_template, request, redirect, url_for, session
 import psycopg
+import requests
 from datetime import datetime, timezone
 import hashlib
 import os
+import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from analysis import analyze_reflection
@@ -232,6 +236,7 @@ def init_db():
             )
         """)
 
+
         # -----------------------------------------------------
         # REFLECTIONS
         # -----------------------------------------------------
@@ -251,6 +256,7 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+
 
         # -----------------------------------------------------
         # DECISIONS
@@ -278,6 +284,7 @@ def init_db():
             )
         """)
 
+
         # -----------------------------------------------------
         # FEEDBACK
         # -----------------------------------------------------
@@ -295,8 +302,13 @@ def init_db():
             )
         """)
 
+
+        # =====================================================
+        # POSTGRESQL MIGRATIONS
+        # =====================================================
+
         # -----------------------------------------------------
-        # POSTGRESQL MIGRATION
+        # FEEDBACK MIGRATION
         # -----------------------------------------------------
 
         connection.execute("""
@@ -314,13 +326,37 @@ def init_db():
             ADD COLUMN IF NOT EXISTS after_intensity INTEGER
         """)
 
+
+        # -----------------------------------------------------
+        # ANALYSIS COLUMNS
+        # -----------------------------------------------------
+
+        connection.execute("""
+            ALTER TABLE reflections
+            ADD COLUMN IF NOT EXISTS analysis TEXT
+        """)
+
+        connection.execute("""
+            ALTER TABLE decisions
+            ADD COLUMN IF NOT EXISTS analysis TEXT
+        """)
+
+
+        # -----------------------------------------------------
+        # COMMIT
+        # -----------------------------------------------------
+
         connection.commit()
 
+
     except Exception:
+
         connection.rollback()
         raise
 
+
     finally:
+
         connection.close()
 
 # =========================================================
@@ -339,7 +375,2207 @@ def illinois_time_filter(timestamp):
 
     return convert_to_illinois_time(timestamp)
 
+# =====================================================
+# RATIONALMIND CONTENT-AWARE ANALYSIS ENGINE
+# =====================================================
 
+import re
+
+
+# =====================================================
+# HELPER FUNCTIONS
+# =====================================================
+
+def clean_text(text):
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def first_sentence(text, max_length=140):
+    text = clean_text(text)
+
+    if not text:
+        return ""
+
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+
+    result = sentences[0].strip()
+
+    if len(result) > max_length:
+        result = result[:max_length].rsplit(" ", 1)[0] + "..."
+
+    return result
+
+
+def keywords(text):
+    text = clean_text(text).lower()
+
+    words = re.findall(r"\b[a-zA-Z]{4,}\b", text)
+
+    stop_words = {
+        "that", "this", "with", "from", "have",
+        "because", "about", "there", "their",
+        "would", "could", "should", "which",
+        "what", "when", "where", "while",
+        "into", "just", "really", "very",
+        "they", "them", "then", "than",
+        "some", "more", "also", "been",
+        "were", "will", "your", "you",
+        "feel", "felt", "think", "thought"
+    }
+
+    return [
+        word for word in words
+        if word not in stop_words
+    ]
+
+
+def shared_keywords(text1, text2):
+    words1 = set(keywords(text1))
+    words2 = set(keywords(text2))
+
+    return list(words1.intersection(words2))
+
+
+def contains_any(text, phrases):
+    text = clean_text(text).lower()
+
+    return any(
+        phrase.lower() in text
+        for phrase in phrases
+    )
+# =====================================================
+# CREATE SHORT HISTORY SUMMARY
+# =====================================================
+
+def make_analysis_summary(
+    analysis,
+    max_length=250
+):
+
+    if not analysis:
+        return ""
+
+    analysis = str(
+        analysis
+    ).strip()
+
+    if len(analysis) <= max_length:
+        return analysis
+
+    summary = analysis[
+        :max_length
+    ]
+
+    # Avoid cutting a word in half.
+    summary = summary.rsplit(
+        " ",
+        1
+    )[0]
+
+    return summary + "..."
+
+# =====================================================
+# RATIONALMIND REFLECTION ANALYSIS
+# =====================================================
+
+def analyze_reflection(reflection):
+
+    import re
+
+    analysis = []
+
+    # =================================================
+    # GET USER RESPONSES
+    # =================================================
+
+    situation = clean_text(
+        reflection.get("situation")
+    )
+
+    emotion = clean_text(
+        reflection.get("emotion")
+    )
+
+    intensity = reflection.get(
+        "intensity"
+    )
+
+    thought = clean_text(
+        reflection.get("thought")
+    )
+
+    evidence = clean_text(
+        reflection.get("evidence")
+    )
+
+    alternative = clean_text(
+        reflection.get("alternative")
+    )
+
+    response = clean_text(
+        reflection.get("response")
+    )
+
+    insights = clean_text(
+        reflection.get("insights")
+    )
+
+
+    # =================================================
+    # SAFE INTENSITY
+    # =================================================
+
+    try:
+        intensity_value = abs(
+            int(intensity)
+        )
+    except (TypeError, ValueError):
+        intensity_value = 0
+
+
+    # =================================================
+    # NORMALIZE TEXT
+    # =================================================
+
+    situation_lower = situation.lower()
+    emotion_lower = emotion.lower()
+    thought_lower = thought.lower()
+    evidence_lower = evidence.lower()
+    alternative_lower = alternative.lower()
+    response_lower = response.lower()
+    insights_lower = insights.lower()
+
+
+    # =================================================
+    # HELPER: MEANINGFUL WORDS
+    # =================================================
+
+    def meaningful_words(text):
+
+        words = re.findall(
+            r"\b[a-zA-Z]{4,}\b",
+            text.lower()
+        )
+
+        stop_words = {
+            "this", "that", "with", "from",
+            "would", "could", "should", "have",
+            "about", "there", "their", "what",
+            "when", "where", "which", "while",
+            "because", "really", "very", "just",
+            "into", "than", "then", "they",
+            "them", "your", "you", "want",
+            "need", "like", "more", "less",
+            "feel", "felt", "think", "thought",
+            "situation", "something"
+        }
+
+        return [
+            word
+            for word in words
+            if word not in stop_words
+        ]
+
+
+    # =================================================
+    # 1. SITUATION → EMOTION
+    # =================================================
+
+    if situation and emotion:
+
+        situation_summary = first_sentence(
+            situation,
+            160
+        )
+
+        if intensity_value >= 4:
+
+            analysis.append(
+                f"Emotional signal: your response to "
+                f"\"{situation_summary}\" was relatively "
+                f"strong at {intensity_value}/5. When an "
+                f"emotion is this intense, the feeling can "
+                f"make one interpretation of the situation "
+                f"feel especially convincing. Separating the "
+                f"emotion from the conclusion attached to it "
+                f"is therefore particularly useful here."
+            )
+
+        elif intensity_value == 3:
+
+            analysis.append(
+                f"Emotional signal: you described feeling "
+                f"{emotion_lower} at {intensity_value}/5. "
+                f"The emotion appears significant enough to "
+                f"affect your interpretation, but there is "
+                f"also room to examine the situation before "
+                f"letting the reaction determine the response."
+            )
+
+        elif intensity_value > 0:
+
+            analysis.append(
+                f"Emotional signal: you reported "
+                f"{emotion_lower} at {intensity_value}/5. "
+                f"Because the intensity was relatively low, "
+                f"you have useful space to examine what the "
+                f"event actually means rather than treating "
+                f"the emotional reaction as the conclusion."
+            )
+
+        else:
+
+            analysis.append(
+                f"Emotional signal: you identified "
+                f"{emotion_lower} in response to the "
+                f"situation. The important analytical step "
+                f"is determining what the emotion is reacting "
+                f"to and whether that interpretation is "
+                f"supported by the available information."
+            )
+
+
+    # =================================================
+    # 2. THOUGHT → INTERPRETATION
+    # =================================================
+
+    if thought:
+
+        analysis.append(
+            f"Interpretation: your mind appears to be making "
+            f"the situation mean \"{first_sentence(thought)}\". "
+            f"This is an interpretation rather than the event "
+            f"itself, which means it can be examined against "
+            f"the evidence before being treated as certain."
+        )
+
+
+    # =================================================
+    # 3. CERTAINTY / COGNITIVE PATTERN CHECK
+    # =================================================
+
+    certainty_words = [
+        "always",
+        "never",
+        "everyone",
+        "nobody",
+        "obviously",
+        "definitely",
+        "clearly",
+        "must",
+        "certainly",
+        "has to",
+        "will"
+    ]
+
+    uncertainty_words = [
+        "maybe",
+        "perhaps",
+        "might",
+        "could",
+        "probably",
+        "possibly",
+        "i think",
+        "i feel like",
+        "seems"
+    ]
+
+
+    certainty_hits = [
+        word
+        for word in certainty_words
+        if word in thought_lower
+    ]
+
+    uncertainty_hits = [
+        word
+        for word in uncertainty_words
+        if word in thought_lower
+    ]
+
+
+    if certainty_hits:
+
+        analysis.append(
+            f"Possible certainty bias: the thought uses "
+            f"language such as \"{certainty_hits[0]}\". "
+            f"That does not make the interpretation wrong, "
+            f"but it raises an important question: does the "
+            f"evidence justify that level of certainty, or "
+            f"is the mind filling in information that is still unknown?"
+        )
+
+    elif uncertainty_hits:
+
+        analysis.append(
+            f"Uncertainty awareness: your wording includes "
+            f"\"{uncertainty_hits[0]}\" rather than presenting "
+            f"the interpretation as a fact. That leaves room "
+            f"for the evidence to change your conclusion."
+        )
+
+
+    # =================================================
+    # 4. CHECK FOR COMMON THINKING PATTERNS
+    # =================================================
+
+    if (
+        ("always" in thought_lower or
+         "never" in thought_lower)
+        and situation
+    ):
+
+        analysis.append(
+            "Pattern to examine: your wording moves from "
+            "this particular event toward a broad statement. "
+            "That can make one experience appear to represent "
+            "a much larger pattern than the evidence may actually establish."
+        )
+
+
+    if (
+        ("they think" in thought_lower or
+         "they must" in thought_lower or
+         "they don't like" in thought_lower or
+         "they hate" in thought_lower)
+    ):
+
+        analysis.append(
+            "Possible assumption: part of your interpretation "
+            "depends on knowing what another person thinks or "
+            "intends. Their behavior may be observable, but "
+            "their internal reasoning is less certain unless "
+            "you have direct evidence for it."
+        )
+
+
+    if (
+        "i am" in thought_lower
+        or "i'm" in thought_lower
+    ):
+
+        identity_terms = [
+            "failure",
+            "stupid",
+            "bad",
+            "useless",
+            "loser",
+            "weak",
+            "terrible",
+            "not good enough"
+        ]
+
+        if any(
+            term in thought_lower
+            for term in identity_terms
+        ):
+
+            analysis.append(
+                "Pattern to examine: your thought appears to "
+                "connect a specific event with a broader judgment "
+                "about yourself. A single outcome can provide "
+                "information about an action or situation without "
+                "necessarily defining your overall ability or identity."
+            )
+
+
+    # =================================================
+    # 5. EVIDENCE ANALYSIS
+    # =================================================
+
+    if evidence:
+
+        thought_words = set(
+            meaningful_words(thought)
+        )
+
+        evidence_words = set(
+            meaningful_words(evidence)
+        )
+
+        overlap = list(
+            thought_words.intersection(
+                evidence_words
+            )
+        )
+
+        observation_markers = [
+            "saw",
+            "heard",
+            "said",
+            "happened",
+            "told",
+            "received",
+            "sent",
+            "did",
+            "was",
+            "were"
+        ]
+
+        observation_count = sum(
+            1
+            for word in observation_markers
+            if word in evidence_lower
+        )
+
+
+        if overlap and observation_count >= 1:
+
+            terms = ", ".join(
+                overlap[:4]
+            )
+
+            analysis.append(
+                f"Evidence check: your evidence contains "
+                f"observable details connected to "
+                f"{terms}. That gives your interpretation "
+                f"some grounding, although the evidence may "
+                f"support the event itself without proving "
+                f"every conclusion you drew from it."
+            )
+
+        elif observation_count >= 2:
+
+            analysis.append(
+                "Evidence check: you identified several "
+                "observable details rather than relying only "
+                "on how the situation felt. Those details give "
+                "you a stronger basis for testing the interpretation."
+            )
+
+        elif len(evidence) > 120:
+
+            analysis.append(
+                "Evidence check: you provided substantial "
+                "context. The useful distinction here is between "
+                "what you directly observed and what you inferred "
+                "from those observations."
+            )
+
+        else:
+
+            analysis.append(
+                "Evidence check: your evidence provides some "
+                "support, but the connection between the facts "
+                "and the conclusion could be examined more closely."
+            )
+
+    else:
+
+        analysis.append(
+            "Evidence gap: your interpretation is not accompanied "
+            "by much concrete evidence. That does not make the "
+            "thought incorrect, but it means uncertainty should "
+            "carry more weight before treating the conclusion as established."
+        )
+
+
+    # =================================================
+    # 6. ALTERNATIVE PERSPECTIVE
+    # =================================================
+
+    if alternative:
+
+        original_words = set(
+            meaningful_words(thought)
+        )
+
+        alternative_words = set(
+            meaningful_words(alternative)
+        )
+
+        new_ideas = list(
+            alternative_words - original_words
+        )
+
+        if new_ideas:
+
+            ideas = ", ".join(
+                new_ideas[:4]
+            )
+
+            analysis.append(
+                f"Perspective shift: your alternative explanation "
+                f"introduces different ideas around {ideas}. "
+                f"That matters because it creates a genuine competing "
+                f"interpretation rather than simply restating the first one."
+            )
+
+        else:
+
+            analysis.append(
+                "Perspective shift: you considered another explanation, "
+                "although it remains close to your original interpretation. "
+                "A stronger test would be to consider a possibility that "
+                "could meaningfully change your conclusion."
+            )
+
+    else:
+
+        analysis.append(
+            "Perspective gap: your reflection does not contain a clear "
+            "alternative explanation yet. Asking what else could produce "
+            "the same event can help test whether your first interpretation "
+            "is the only one that fits."
+        )
+
+
+    # =================================================
+    # 7. RESPONSE / CONTROL
+    # =================================================
+
+    response_control_words = [
+        "i can",
+        "i will",
+        "i should",
+        "i need to",
+        "i choose",
+        "focus on",
+        "communicate",
+        "ask",
+        "wait",
+        "prepare",
+        "practice",
+        "learn",
+        "improve",
+        "control",
+        "accept"
+    ]
+
+    external_control_words = [
+        "they need to",
+        "they should",
+        "they have to",
+        "make them",
+        "change them",
+        "if they would"
+    ]
+
+
+    control_hits = [
+        word
+        for word in response_control_words
+        if word in response_lower
+    ]
+
+    external_hits = [
+        word
+        for word in external_control_words
+        if word in response_lower
+    ]
+
+
+    if control_hits and not external_hits:
+
+        analysis.append(
+            f"Response analysis: your planned response "
+            f"\"{first_sentence(response)}\" is centered mainly "
+            f"on something within your control. That makes the "
+            f"reflection actionable rather than leaving the outcome "
+            f"entirely dependent on changing the situation."
+        )
+
+    elif external_hits:
+
+        analysis.append(
+            "Control analysis: part of your response depends on "
+            "another person's behavior. It may help to separate "
+            "what you hope they will do from what you can choose "
+            "to do regardless of their reaction."
+        )
+
+    elif response:
+
+        analysis.append(
+            f"Response analysis: you identified a concrete response "
+            f"— \"{first_sentence(response)}\". The strongest version "
+            f"of that response is the part you can still carry out "
+            f"even if the situation develops differently than expected."
+        )
+
+
+    # =================================================
+    # 8. INSIGHT / GROWTH
+    # =================================================
+
+    if insights:
+
+        insight_words = set(
+            meaningful_words(insights)
+        )
+
+        thought_words = set(
+            meaningful_words(thought)
+        )
+
+        new_insight_words = list(
+            insight_words - thought_words
+        )
+
+        future_markers = [
+            "next time",
+            "future",
+            "going forward",
+            "in the future",
+            "learned",
+            "realized",
+            "now i know"
+        ]
+
+
+        if new_insight_words:
+
+            concepts = ", ".join(
+                new_insight_words[:4]
+            )
+
+            analysis.append(
+                f"Growth signal: your insight introduces ideas "
+                f"around {concepts} that were not central to the "
+                f"original thought. That suggests the reflection "
+                f"changed or expanded your perspective rather than "
+                f"simply repeating the event."
+            )
+
+        elif any(
+            marker in insights_lower
+            for marker in future_markers
+        ):
+
+            analysis.append(
+                "Growth signal: your takeaway connects the current "
+                "experience to future behavior. That gives the "
+                "reflection value beyond this single situation."
+            )
+
+        else:
+
+            analysis.append(
+                "Growth signal: you ended the reflection with a "
+                "specific takeaway. Its long-term value will come "
+                "from recognizing whether the same pattern appears "
+                "again in another situation."
+            )
+
+
+    # =================================================
+    # 9. CROSS-SECTION CONTRADICTION CHECK
+    # =================================================
+
+    if thought and response:
+
+        thought_control = any(
+            word in thought_lower
+            for word in [
+                "they",
+                "everyone",
+                "nothing",
+                "can't",
+                "cannot"
+            ]
+        )
+
+        response_control = any(
+            word in response_lower
+            for word in response_control_words
+        )
+
+        if thought_control and response_control:
+
+            analysis.append(
+                "Interesting tension: your thought contains elements "
+                "that place significant weight on external circumstances, "
+                "while your response shifts toward something you can "
+                "personally control. That is a meaningful movement from "
+                "interpretation toward agency."
+            )
+
+
+    # =================================================
+    # 10. PERSONALIZED FINAL SYNTHESIS
+    # =================================================
+
+    thought_summary = first_sentence(
+        thought,
+        120
+    )
+
+    response_summary = first_sentence(
+        response,
+        120
+    )
+
+
+    if thought and evidence and response:
+
+        analysis.append(
+            f"Overall: your reflection moves from the interpretation "
+            f"\"{thought_summary}\" toward the response "
+            f"\"{response_summary}\". The most important reasoning "
+            f"step is checking whether the evidence supports the "
+            f"interpretation at the same level of certainty before "
+            f"letting the interpretation determine your response."
+        )
+
+    elif thought and response:
+
+        analysis.append(
+            f"Overall: you moved from the thought "
+            f"\"{thought_summary}\" toward a deliberate response. "
+            f"The main opportunity is to strengthen the evidence "
+            f"between those two stages so the response is based on "
+            f"what you know rather than only what you fear or expect."
+        )
+
+    elif thought and evidence:
+
+        analysis.append(
+            f"Overall: you identified the interpretation "
+            f"\"{thought_summary}\" and compared it with evidence. "
+            f"The key question is whether that evidence supports "
+            f"the full interpretation or only part of it."
+        )
+
+    else:
+
+        analysis.append(
+            "Overall: the reflection creates some distance between "
+            "the event and your immediate reaction. The more clearly "
+            "you distinguish what happened, what you concluded, and "
+            "what you can control, the more useful the reflection becomes."
+        )
+
+
+    return analysis
+# # =====================================================
+# RATIONALMIND DECISION ANALYSIS
+# =====================================================
+
+def analyze_decision(decision):
+
+    import re
+
+    analysis = []
+
+    # =================================================
+    # GET CURRENT USER RESPONSES
+    # =================================================
+
+    situation = clean_text(
+        decision.get("situation")
+    )
+
+    option_a = clean_text(
+        decision.get("option_a")
+    )
+
+    option_b = clean_text(
+        decision.get("option_b")
+    )
+
+    goal = clean_text(
+        decision.get("goal")
+    )
+
+    priorities = clean_text(
+        decision.get("priorities")
+    )
+
+    choice = clean_text(
+        decision.get("decision_choice")
+    )
+
+    reasoning = clean_text(
+        decision.get("reasoning")
+    )
+
+
+    # =================================================
+    # FALLBACK
+    # =================================================
+
+    if not priorities and goal:
+
+        if goal.lower().startswith("priorities:"):
+
+            priorities = goal[
+                len("priorities:"):
+            ].strip()
+
+        else:
+
+            priorities = goal
+
+
+    # =================================================
+    # NORMALIZED TEXT
+    # =================================================
+
+    situation_lower = situation.lower()
+    option_a_lower = option_a.lower()
+    option_b_lower = option_b.lower()
+    priorities_lower = priorities.lower()
+    choice_lower = choice.lower()
+    reasoning_lower = reasoning.lower()
+
+
+    # =================================================
+    # HELPER: EXTRACT MEANINGFUL WORDS
+    # =================================================
+
+    def meaningful_words(text):
+
+        words = re.findall(
+            r"\b[a-zA-Z]{4,}\b",
+            text.lower()
+        )
+
+        stop_words = {
+            "this", "that", "with", "from",
+            "would", "could", "should", "have",
+            "about", "there", "their", "what",
+            "when", "where", "which", "while",
+            "because", "really", "very", "just",
+            "into", "than", "then", "they",
+            "them", "your", "you", "want",
+            "need", "like", "more", "less",
+            "option", "choice"
+        }
+
+        return [
+            word
+            for word in words
+            if word not in stop_words
+        ]
+
+
+    # =================================================
+    # 1. WHAT THE DECISION IS REALLY ABOUT
+    # =================================================
+
+    situation_words = set(
+        meaningful_words(situation)
+    )
+
+    reasoning_words = set(
+        meaningful_words(reasoning)
+    )
+
+    core_overlap = list(
+        situation_words.intersection(
+            reasoning_words
+        )
+    )
+
+    if situation and reasoning:
+
+        if core_overlap:
+
+            core_terms = ", ".join(
+                core_overlap[:4]
+            )
+
+            analysis.append(
+                f"Core of the decision: your reasoning keeps returning "
+                f"to {core_terms}. That suggests the decision is not "
+                f"simply about choosing between two options; those "
+                f"considerations appear to be driving what makes one "
+                f"option more attractive to you."
+            )
+
+        else:
+
+            analysis.append(
+                "Core of the decision: the situation and your reasoning "
+                "focus on somewhat different ideas. That may mean an "
+                "important motivation behind the choice is not fully "
+                "captured in the way the decision was initially framed."
+            )
+
+
+    # =================================================
+    # 2. PRIORITY ANALYSIS
+    # =================================================
+
+    priority_list = [
+        item.strip().lower()
+        for item in priorities.split(",")
+        if item.strip()
+    ]
+
+    priority_labels = []
+
+    priority_map = {
+        "goals": "your broader goals",
+        "time": "your available time",
+        "cost": "the financial or resource cost",
+        "risk": "the level of risk or uncertainty",
+        "people affected": "the effect on other people",
+        "long-term impact": "the longer-term consequences"
+    }
+
+    for priority in priority_list:
+
+        if priority in priority_map:
+
+            priority_labels.append(
+                priority_map[priority]
+            )
+
+        else:
+
+            priority_labels.append(
+                priority
+            )
+
+
+    if priority_labels:
+
+        if len(priority_labels) == 1:
+
+            analysis.append(
+                "Priority: your decision is being judged primarily "
+                f"through {priority_labels[0]}. That gives you a clear "
+                "criterion, but it also means other consequences may "
+                "receive less weight."
+            )
+
+        elif len(priority_labels) == 2:
+
+            analysis.append(
+                "Priority: you are balancing "
+                f"{priority_labels[0]} and {priority_labels[1]}. "
+                "The decision therefore involves a genuine tension "
+                "between two things you value."
+            )
+
+        else:
+
+            analysis.append(
+                "Priority: you are balancing several considerations, "
+                f"especially {', '.join(priority_labels[:3])}. "
+                "This makes the decision more multidimensional than "
+                "simply choosing the option you prefer."
+            )
+
+
+    # =================================================
+    # 3. OPTION DIFFERENCE
+    # =================================================
+
+    a_words = set(
+        meaningful_words(option_a)
+    )
+
+    b_words = set(
+        meaningful_words(option_b)
+    )
+
+    a_unique = list(
+        a_words - b_words
+    )
+
+    b_unique = list(
+        b_words - a_words
+    )
+
+
+    if option_a and option_b:
+
+        if a_unique and b_unique:
+
+            a_terms = ", ".join(
+                a_unique[:3]
+            )
+
+            b_terms = ", ".join(
+                b_unique[:3]
+            )
+
+            analysis.append(
+                f"Option contrast: your descriptions emphasize "
+                f"different features. Option A is associated more with "
+                f"{a_terms}, while Option B is associated more with "
+                f"{b_terms}. That difference is likely more informative "
+                "than the option names themselves."
+            )
+
+        else:
+
+            analysis.append(
+                "Option contrast: the two choices are described in fairly "
+                "similar terms. That may mean the real distinction lies "
+                "more in the consequences of each choice than in the "
+                "options themselves."
+            )
+
+
+    # =================================================
+    # 4. POSSIBLE ASSUMPTION
+    # =================================================
+
+    assumption_markers = [
+        "will",
+        "won't",
+        "definitely",
+        "obviously",
+        "always",
+        "never",
+        "guaranteed",
+        "certain",
+        "sure",
+        "have to",
+        "must",
+        "can't",
+        "cannot"
+    ]
+
+    assumption_hits = [
+        word
+        for word in assumption_markers
+        if word in reasoning_lower
+    ]
+
+
+    if assumption_hits:
+
+        analysis.append(
+            "Possible assumption: your reasoning uses fairly certain "
+            f"language such as '{assumption_hits[0]}'. Because the "
+            "decision concerns future outcomes, it may be useful to "
+            "ask whether that prediction is actually known or whether "
+            "it is an expectation."
+        )
+
+    else:
+
+        uncertainty_markers = [
+            "might",
+            "maybe",
+            "could",
+            "probably",
+            "likely",
+            "if",
+            "unless",
+            "depends"
+        ]
+
+        uncertainty_hits = [
+            word
+            for word in uncertainty_markers
+            if word in reasoning_lower
+        ]
+
+        if uncertainty_hits:
+
+            analysis.append(
+                "Possible uncertainty: your reasoning openly uses "
+                f"language such as '{uncertainty_hits[0]}'. "
+                "That is useful because it recognizes that at least "
+                "part of the decision depends on something you cannot "
+                "know with certainty."
+            )
+
+        else:
+
+            analysis.append(
+                "Possible assumption: your reasoning leaves relatively "
+                "little uncertainty explicit. That makes it worth "
+                "checking whether any expected outcome has been treated "
+                "as more certain than the available information allows."
+            )
+
+
+    # =================================================
+    # 5. CHOICE VS PRIORITIES
+    # =================================================
+
+    if choice and priorities:
+
+        choice_words = set(
+            meaningful_words(choice)
+        )
+
+        priority_words = set(
+            meaningful_words(priorities)
+        )
+
+        priority_connection = list(
+            choice_words.intersection(
+                priority_words
+            )
+        )
+
+        # Explicit priority names
+        explicit_priority_in_reasoning = [
+            priority
+            for priority in priority_list
+            if priority in reasoning_lower
+        ]
+
+
+        if explicit_priority_in_reasoning:
+
+            analysis.append(
+                "Priority alignment: your reasoning explicitly returns "
+                f"to {', '.join(explicit_priority_in_reasoning[:3])}. "
+                "That creates a clear connection between what you said "
+                "matters and the choice you made."
+            )
+
+        elif priority_connection:
+
+            connected = ", ".join(
+                priority_connection[:3]
+            )
+
+            analysis.append(
+                f"Priority alignment: your reasoning connects with "
+                f"{connected}, suggesting that at least part of your "
+                "choice is grounded in the criteria you selected."
+            )
+
+        else:
+
+            analysis.append(
+                "Priority alignment: your final choice and selected "
+                "priorities are not strongly connected in the wording. "
+                "That does not make the choice irrational, but it raises "
+                "a useful question: is another priority influencing you "
+                "more than the one you consciously selected?"
+            )
+
+
+    # =================================================
+    # 6. CHOICE VS REASONING
+    # =================================================
+
+    if choice and reasoning:
+
+        choice_tokens = set(
+            meaningful_words(choice)
+        )
+
+        reasoning_tokens = set(
+            meaningful_words(reasoning)
+        )
+
+        choice_overlap = list(
+            choice_tokens.intersection(
+                reasoning_tokens
+            )
+        )
+
+
+        if choice_overlap:
+
+            concepts = ", ".join(
+                choice_overlap[:4]
+            )
+
+            analysis.append(
+                f"Reasoning consistency: your explanation connects "
+                f"your final choice to ideas around {concepts}. "
+                "That makes the conclusion easier to trace back to "
+                "your stated reasoning."
+            )
+
+        else:
+
+            analysis.append(
+                "Reasoning consistency: your explanation does not share "
+                "many of the same concepts as the final choice. That "
+                "suggests there may be an important reason behind the "
+                "decision that you have not fully articulated."
+            )
+
+
+    # =================================================
+    # 7. SHORT-TERM CONSEQUENCE
+    # =================================================
+
+    short_term_words = [
+        "now",
+        "today",
+        "immediate",
+        "quick",
+        "soon",
+        "right away",
+        "currently",
+        "easier",
+        "faster",
+        "convenient",
+        "temporary"
+    ]
+
+    short_term_hits = [
+        word
+        for word in short_term_words
+        if word in reasoning_lower
+    ]
+
+
+    if short_term_hits:
+
+        analysis.append(
+            "Short-term consideration: your reasoning appears to give "
+            f"weight to {short_term_hits[0]} outcomes. That may explain "
+            "part of the option's immediate appeal, but those benefits "
+            "should be compared with what the choice creates later."
+        )
+
+    else:
+
+        analysis.append(
+            "Short-term consideration: your reasoning does not strongly "
+            "emphasize immediate effects. That makes it worth checking "
+            "whether the near-term cost or benefit of the choice has "
+            "received enough attention."
+        )
+
+
+    # =================================================
+    # 8. LONG-TERM CONSEQUENCE
+    # =================================================
+
+    long_term_words = [
+        "future",
+        "later",
+        "eventually",
+        "long term",
+        "years",
+        "months",
+        "career",
+        "growth",
+        "experience",
+        "opportunity",
+        "future self"
+    ]
+
+    long_term_hits = [
+        word
+        for word in long_term_words
+        if word in reasoning_lower
+    ]
+
+
+    if long_term_hits:
+
+        analysis.append(
+            "Long-term consideration: your reasoning points toward "
+            f"{long_term_hits[0]} effects. This suggests the decision "
+            "is being evaluated partly by where it could lead rather "
+            "than only by what happens immediately."
+        )
+
+    else:
+
+        analysis.append(
+            "Long-term consideration: longer-range consequences are "
+            "not prominent in your reasoning. A useful test is whether "
+            "your preferred option would still look attractive several "
+            "months or years from now."
+        )
+
+
+    # =================================================
+    # 9. PERSPECTIVE SHIFT
+    # =================================================
+
+    perspective_words = [
+        "they",
+        "them",
+        "friend",
+        "family",
+        "teacher",
+        "parent",
+        "team",
+        "customer",
+        "other",
+        "people",
+        "someone",
+        "everyone"
+    ]
+
+    perspective_hits = [
+        word
+        for word in perspective_words
+        if word in situation_lower
+        or word in reasoning_lower
+    ]
+
+
+    if perspective_hits:
+
+        analysis.append(
+            "Other perspective: your decision affects or involves "
+            "other people, so the outcome may look different from "
+            "their point of view. Considering what the decision costs "
+            "or provides for them could reveal a tradeoff that is less "
+            "visible from your own perspective."
+        )
+
+    else:
+
+        future_perspective = (
+            "future" in reasoning_lower
+            or "later" in reasoning_lower
+            or "long term" in reasoning_lower
+        )
+
+        if future_perspective:
+
+            analysis.append(
+                "Alternative perspective: your reasoning already "
+                "considers your future situation. Looking at the "
+                "decision from the perspective of your future self "
+                "can help test whether the current preference remains "
+                "valuable once the immediate pressure disappears."
+            )
+
+        else:
+
+            analysis.append(
+                "Alternative perspective: consider how the decision "
+                "would look if you temporarily set aside your current "
+                "preference and evaluated each option as though you "
+                "had no emotional attachment to either one."
+            )
+
+
+    # =================================================
+    # 10. TRADEOFF
+    # =================================================
+
+    tradeoff_markers = [
+        "but",
+        "however",
+        "although",
+        "instead",
+        "while",
+        "versus",
+        "cost",
+        "risk",
+        "sacrifice",
+        "give up",
+        "lose",
+        "gain"
+    ]
+
+    tradeoff_hits = [
+        word
+        for word in tradeoff_markers
+        if word in reasoning_lower
+    ]
+
+
+    if tradeoff_hits:
+
+        analysis.append(
+            "Core tradeoff: your reasoning recognizes competing "
+            "considerations rather than presenting the choice as "
+            "entirely positive or negative. The important question "
+            "is which side of that tradeoff matters more given your "
+            "selected priorities."
+        )
+
+    else:
+
+        analysis.append(
+            "Core tradeoff: the reasoning does not explicitly identify "
+            "what you are giving up by choosing your preferred option. "
+            "Every meaningful choice has an opportunity cost, so the "
+            "sacrificed alternative is worth making visible."
+        )
+
+
+    # =================================================
+    # 11. DECISION REVERSIBILITY
+    # =================================================
+
+    reversible_words = [
+        "try",
+        "test",
+        "temporary",
+        "switch",
+        "later",
+        "change",
+        "return",
+        "quit",
+        "start"
+    ]
+
+    if contains_any(
+        situation,
+        reversible_words
+    ):
+
+        analysis.append(
+            "Reversibility: your situation appears to leave at least "
+            "some room to change course. That can reduce the cost of "
+            "uncertainty because the decision may not have to be permanent."
+        )
+
+    else:
+
+        analysis.append(
+            "Reversibility: it is unclear from your reasoning how easy "
+            "it would be to change course later. If the choice is difficult "
+            "to reverse, uncertainty deserves more weight before committing."
+        )
+
+
+    # =================================================
+    # 12. FINAL TAKEAWAY
+    # =================================================
+
+    if priority_labels:
+
+        main_priority = priority_labels[0]
+
+        analysis.append(
+            f"Takeaway: the most important test for this decision is "
+            f"whether your final choice actually advances {main_priority} "
+            "better than the alternative while accounting for the "
+            "uncertainties you identified."
+        )
+
+    else:
+
+        analysis.append(
+            "Takeaway: before treating the decision as settled, identify "
+            "the single consideration that would most change your mind "
+            "if new information appeared."
+        )
+
+
+    return analysis
+
+# =====================================================
+# SELECT REFLECTION ANALYSIS
+# =====================================================
+
+def select_reflection_analysis(analysis):
+
+    """
+    Keep the COMPLETE fallback reflection analysis.
+
+    The old version selected only four sections.
+    This version keeps every valid section.
+    """
+
+    if not analysis:
+        return []
+
+    if isinstance(analysis, str):
+        return [analysis]
+
+    return [
+        insight
+        for insight in analysis
+        if insight and str(insight).strip()
+    ]
+
+
+# =====================================================
+# SELECT DECISION ANALYSIS
+# =====================================================
+
+def select_decision_analysis(analysis):
+
+    """
+    Keep the COMPLETE fallback decision analysis.
+
+    The old version selected only four sections.
+    This version keeps every valid section.
+    """
+
+    if not analysis:
+        return []
+
+    if isinstance(analysis, str):
+        return [analysis]
+
+    return [
+        insight
+        for insight in analysis
+        if insight and str(insight).strip()
+    ]
+
+
+# =====================================================
+# REFLECTION AI ANALYSIS
+# =====================================================
+
+def generate_reflection_ai_analysis(reflection):
+
+    system_prompt = """
+You are the analysis engine inside RationalMind.
+
+RationalMind is NOT a chatbot.
+
+Do not have a conversation with the user.
+Do not ask follow-up questions.
+Do not diagnose the user.
+Do not tell the user what they must do.
+Do not invent facts.
+Do not give generic praise.
+Do not simply repeat the user's answers.
+
+Your job is to analyze the user's actual reflection carefully
+and specifically.
+
+The reflection framework is:
+
+Situation
+Emotion
+Intensity
+Thought
+Evidence
+Alternative Perspective
+Response
+Insight
+
+Analyze the relationships between these parts.
+
+Consider, when supported by the user's writing:
+
+- what the emotion appears connected to
+- the difference between the event and the interpretation
+- assumptions
+- uncertainty
+- whether the evidence supports the interpretation
+- possible thinking patterns
+- alternative explanations
+- what is within the user's control
+- what is outside the user's control
+- what the response reveals
+- what the reflection suggests the user learned
+- tension or inconsistency between different parts of the reflection
+- whether the user's conclusion follows from the evidence
+- what could reasonably be viewed differently
+
+Do NOT force every category into the analysis.
+
+Do NOT invent motives, facts, events, or feelings.
+
+Do NOT diagnose the user.
+
+Do NOT criticize the user.
+
+Only make observations supported by the reflection.
+
+The analysis should be substantive and specific.
+Do not intentionally make it extremely short.
+
+Use clear section headings.
+
+Use these sections when relevant:
+
+WHAT STANDS OUT
+
+Explain the most important pattern or relationship
+between the situation, emotion, thought, evidence,
+response, and insight.
+
+POSSIBLE BLIND SPOT
+
+Identify an assumption, interpretation, uncertainty,
+or thinking pattern that may deserve examination.
+Only include this when there is a meaningful point.
+
+EVIDENCE AND REASONING
+
+Analyze whether the evidence supports the user's
+interpretation and distinguish observations from
+conclusions.
+
+THINKING PATTERN
+
+Identify a potentially relevant reasoning pattern
+when the wording actually supports one.
+
+ALTERNATIVE PERSPECTIVE
+
+Present another reasonable way of understanding
+the situation without dismissing the user's
+original perspective.
+
+RESPONSE AND CONTROL
+
+Analyze the user's response and distinguish what
+was controllable from what was not.
+
+INSIGHT AND GROWTH
+
+Explain what the reflection suggests the user
+learned or could learn from the experience.
+
+TENSION OR CONNECTION
+
+Point out an important connection, contradiction,
+or change between different parts of the reflection
+when one exists.
+
+OVERALL TAKEAWAY
+
+Give a concise synthesis of the most important
+reasoning insight.
+
+Do not force a section when there is nothing useful
+to say.
+
+Keep the writing readable and natural.
+
+Aim for approximately 300-500 words when the user's
+reflection provides enough information to support it.
+"""
+
+    user_prompt = f"""
+Analyze this reflection.
+
+Situation:
+{reflection.get("situation", "")}
+
+Emotion:
+{reflection.get("emotion", "")}
+
+Intensity:
+{reflection.get("intensity", "")}
+
+Thought:
+{reflection.get("thought", "")}
+
+Evidence:
+{reflection.get("evidence", "")}
+
+Alternative Perspective:
+{reflection.get("alternative", "")}
+
+Response:
+{reflection.get("response", "")}
+
+Insight:
+{reflection.get("insights", "")}
+"""
+
+    return generate_ai_analysis(
+        system_prompt,
+        user_prompt
+    )
+
+
+# =====================================================
+# DECISION AI ANALYSIS
+# =====================================================
+
+def generate_decision_ai_analysis(decision):
+
+    system_prompt = """
+You are the decision-analysis engine inside RationalMind.
+
+RationalMind is NOT a chatbot.
+
+Do not have a conversation with the user.
+Do not ask follow-up questions.
+Do not tell the user which option to choose.
+Do not pretend to know future outcomes with certainty.
+Do not invent information.
+Do not criticize the user.
+Do not simply repeat the user's answers.
+
+Your job is to analyze the actual decision the user
+described.
+
+The RationalMind decision framework is:
+
+Decision
+Option A
+Option B
+What Matters Most
+Choice
+Reasoning
+
+Analyze the relationships between these parts.
+
+Consider, when supported by the user's writing:
+
+- the real issue behind the decision
+- the central tradeoff
+- priorities
+- goal alignment
+- differences between the options
+- assumptions
+- uncertainty
+- whether the choice is consistent with stated priorities
+- whether the reasoning supports the choice
+- short-term consequences
+- long-term consequences
+- opportunity cost
+- reversibility
+- alternative perspectives
+- what information could reasonably change the decision
+
+Do NOT force every category into the analysis.
+
+Do NOT invent consequences that are not reasonably supported
+by the information provided.
+
+Do NOT automatically agree with the user's choice.
+
+Do NOT tell the user which option they should choose.
+
+Do NOT criticize the user.
+
+Only make observations supported by the decision.
+
+The analysis should be substantive and specific.
+Do not intentionally make it extremely short.
+
+Use clear section headings.
+
+Use these sections when relevant:
+
+CORE TRADEOFF
+
+Explain what the decision is fundamentally balancing.
+
+PRIORITIES
+
+Analyze what the user says matters most and how those
+priorities affect the decision.
+
+OPTION CONTRAST
+
+Explain the meaningful difference between Option A
+and Option B based on the user's descriptions.
+
+POSSIBLE ASSUMPTION
+
+Identify an important assumption or prediction in
+the reasoning when one exists.
+
+PRIORITIES VS. CHOICE
+
+Analyze whether the final choice appears consistent
+with the priorities the user identified.
+
+REASONING
+
+Examine whether the reasoning supports the choice
+and whether any important part of the reasoning
+appears incomplete.
+
+SHORT-TERM VS. LONG-TERM
+
+Compare the relevant short-term and long-term
+considerations supported by the user's information.
+
+OPPORTUNITY COST
+
+Explain what is given up by choosing one option
+over the other.
+
+ANOTHER PERSPECTIVE
+
+Present another reasonable way to view the decision.
+
+REVERSIBILITY AND UNCERTAINTY
+
+Discuss whether the decision can be changed later
+and what uncertainty remains.
+
+OVERALL TAKEAWAY
+
+Give a concise synthesis of the most important
+reasoning insight.
+
+Do not force a section when there is nothing useful
+to say.
+
+Keep the writing readable and natural.
+
+Aim for approximately 300-500 words when enough
+information is available.
+"""
+
+    user_prompt = f"""
+Analyze this decision.
+
+Decision:
+{decision.get("situation", "")}
+
+Option A:
+{decision.get("option_a", "")}
+
+Option B:
+{decision.get("option_b", "")}
+
+What Matters Most:
+{decision.get("priorities", "")}
+
+Choice:
+{decision.get("decision_choice", "")}
+
+Reasoning:
+{decision.get("reasoning", "")}
+"""
+
+    return generate_ai_analysis(
+        system_prompt,
+        user_prompt
+    )
+
+
+# =====================================================
+# FINAL REFLECTION ANALYSIS
+# =====================================================
+
+def get_reflection_analysis(reflection):
+
+    # ---------------------------------------------
+    # TRY HOSTED AI FIRST
+    # ---------------------------------------------
+
+    ai_result = generate_reflection_ai_analysis(
+        reflection
+    )
+
+    if ai_result:
+
+        return ai_result
+
+
+    # ---------------------------------------------
+    # FALLBACK TO FULL RULE-BASED ENGINE
+    # ---------------------------------------------
+
+    try:
+
+        fallback = analyze_reflection(
+            reflection
+        )
+
+        selected = select_reflection_analysis(
+            fallback
+        )
+
+        if selected:
+
+            return "\n\n".join(
+                str(item)
+                for item in selected
+            )
+
+    except Exception as error:
+
+        print(
+            "Reflection fallback error:",
+            error
+        )
+
+
+    return (
+        "RationalMind could not generate a full analysis "
+        "for this reflection."
+    )
+
+
+# =====================================================
+# FINAL DECISION ANALYSIS
+# =====================================================
+
+def get_decision_analysis(decision):
+
+    # ---------------------------------------------
+    # TRY HOSTED AI FIRST
+    # ---------------------------------------------
+
+    ai_result = generate_decision_ai_analysis(
+        decision
+    )
+
+    if ai_result:
+
+        return ai_result
+
+
+    # ---------------------------------------------
+    # FALLBACK TO FULL RULE-BASED ENGINE
+    # ---------------------------------------------
+
+    try:
+
+        fallback = analyze_decision(
+            decision
+        )
+
+        selected = select_decision_analysis(
+            fallback
+        )
+
+        if selected:
+
+            return "\n\n".join(
+                str(item)
+                for item in selected
+            )
+
+    except Exception as error:
+
+        print(
+            "Decision fallback error:",
+            error
+        )
+
+
+    return (
+        "RationalMind could not generate a full analysis "
+        "for this decision."
+    )
+
+
+# =====================================================
+# RATIONALMIND HOSTED AI
+# =====================================================
+
+OPENROUTER_API_URL = (
+    "https://openrouter.ai/api/v1/chat/completions"
+)
+
+OPENROUTER_MODEL = "openrouter/free"
+
+
+def generate_ai_analysis(
+    system_prompt,
+    user_prompt
+):
+
+    api_key = os.environ.get(
+        "OPENROUTER_API_KEY"
+    )
+
+    if not api_key:
+
+        print(
+            "OPENROUTER_API_KEY is not configured."
+        )
+
+        return None
+
+
+    try:
+
+        response = requests.post(
+
+            OPENROUTER_API_URL,
+
+            headers={
+
+                "Authorization":
+                    f"Bearer {api_key}",
+
+                "Content-Type":
+                    "application/json",
+
+                "X-Title":
+                    "RationalMind"
+
+            },
+
+            json={
+
+                "model":
+                    OPENROUTER_MODEL,
+
+                "messages": [
+
+                    {
+                        "role": "system",
+                        "content": system_prompt
+                    },
+
+                    {
+                        "role": "user",
+                        "content": user_prompt
+                    }
+
+                ],
+
+                "temperature": 0.5,
+
+                # Increased from 900 so the model has
+                # enough output space to finish the
+                # complete analysis.
+                "max_tokens": 1600,
+
+                "reasoning": {
+                    "effort": "low",
+                    "exclude": True
+                },
+
+                "provider": {
+                    "data_collection": "deny"
+                }
+
+            },
+
+            timeout=45
+
+        )
+
+
+        # =================================================
+        # HTTP ERROR
+        # =================================================
+
+        if response.status_code != 200:
+
+            print(
+                "OpenRouter error:",
+                response.status_code,
+                response.text
+            )
+
+            return None
+
+
+        # =================================================
+        # PARSE JSON
+        # =================================================
+
+        data = response.json()
+
+
+        choices = data.get(
+            "choices",
+            []
+        )
+
+
+        if not choices:
+
+            print(
+                "OpenRouter returned no choices."
+            )
+
+            return None
+
+
+        message = choices[0].get(
+            "message",
+            {}
+        )
+
+
+        # =================================================
+        # GET ACTUAL USER-FACING CONTENT
+        # =================================================
+
+        content = message.get(
+            "content"
+        )
+
+
+        if isinstance(
+            content,
+            str
+        ):
+
+            content = content.strip()
+
+            if content:
+
+                return content
+
+
+        # =================================================
+        # HANDLE STRUCTURED CONTENT
+        # =================================================
+
+        if isinstance(
+            content,
+            list
+        ):
+
+            parts = []
+
+
+            for item in content:
+
+                if isinstance(
+                    item,
+                    dict
+                ):
+
+                    text = item.get(
+                        "text"
+                    )
+
+                    if text:
+
+                        parts.append(
+                            str(text)
+                        )
+
+                elif item:
+
+                    parts.append(
+                        str(item)
+                    )
+
+
+            combined = (
+                "\n".join(parts)
+            ).strip()
+
+
+            if combined:
+
+                return combined
+
+
+        # =================================================
+        # EMPTY CONTENT
+        # =================================================
+
+        print(
+            "OpenRouter returned empty content."
+        )
+
+        print(
+            "Model:",
+            data.get("model")
+        )
+
+        print(
+            "Finish reason:",
+            choices[0].get(
+                "finish_reason"
+            )
+        )
+
+        return None
+
+
+    except requests.RequestException as error:
+
+        print(
+            "OpenRouter connection error:",
+            error
+        )
+
+        return None
+
+
+    except Exception as error:
+
+        print(
+            "AI analysis error:",
+            error
+        )
+
+        return None
 # =========================================================
 # HOME
 # =========================================================
@@ -399,6 +2635,18 @@ def check_in():
     )
 
 
+# =====================================================
+# RATIONAL DECISION
+# =====================================================
+
+# =========================================================
+# RATIONAL DECISION
+# =========================================================
+
+# =========================================================
+# RATIONAL DECISION
+# =========================================================
+
 # =========================================================
 # RATIONAL DECISION
 # =========================================================
@@ -410,117 +2658,305 @@ def decision():
         return redirect("/login")
 
     result = None
+    message = None
+
+    # =====================================================
+    # POST
+    # =====================================================
 
     if request.method == "POST":
 
-        situation = request.form.get("situation")
-        goal = request.form.get("goal")
-        facts = request.form.get("facts")
-        assumptions = request.form.get("assumptions")
+        # -------------------------------------------------
+        # FORM DATA
+        # -------------------------------------------------
 
-        option_a = request.form.get("option_a")
-        option_b = request.form.get("option_b")
+        situation = (
+            request.form.get("situation") or ""
+        ).strip()
 
-        benefits_a = request.form.get(
-            "benefits_a"
+        option_a = (
+            request.form.get("option_a") or ""
+        ).strip()
+
+        option_b = (
+            request.form.get("option_b") or ""
+        ).strip()
+
+        factors = request.form.getlist(
+            "factors"
         )
 
-        drawbacks_a = request.form.get(
-            "drawbacks_a"
+        decision_choice = (
+            request.form.get("decision_choice") or ""
+        ).strip()
+
+        reasoning = (
+            request.form.get("reasoning") or ""
+        ).strip()
+
+
+        # =================================================
+        # VALIDATION
+        # =================================================
+
+        if not situation:
+
+            message = (
+                "Please describe the decision you are facing."
+            )
+
+        elif not option_a:
+
+            message = (
+                "Please provide Option A."
+            )
+
+        elif not option_b:
+
+            message = (
+                "Please provide Option B."
+            )
+
+        elif not factors:
+
+            message = (
+                "Please select at least one thing "
+                "that matters most."
+            )
+
+        elif not decision_choice:
+
+            message = (
+                "Please select the option you are leaning toward."
+            )
+
+        elif not reasoning:
+
+            message = (
+                "Please explain why you are leaning toward that choice."
+            )
+
+
+        # =================================================
+        # RETURN FORM ERROR
+        # =================================================
+
+        if message:
+
+            return render_template(
+                "decision.html",
+                result=None,
+                message=message
+            )
+
+
+        # =================================================
+        # PRIORITIES
+        # =================================================
+
+        priorities = ", ".join(
+            factors
         )
 
-        benefits_b = request.form.get(
-            "benefits_b"
+
+        # =================================================
+        # KEEP OLD DATABASE STRUCTURE
+        # =================================================
+
+        stored_goal = (
+            "Priorities: "
+            + priorities
         )
 
-        drawbacks_b = request.form.get(
-            "drawbacks_b"
+
+        # =================================================
+        # BUILD DECISION DATA
+        # =================================================
+
+        decision_data = {
+
+            "situation":
+                situation,
+
+            "option_a":
+                option_a,
+
+            "option_b":
+                option_b,
+
+            "priorities":
+                priorities,
+
+            "goal":
+                stored_goal,
+
+            # Legacy database fields.
+            # These are no longer asked in the UI.
+
+            "facts":
+                "",
+
+            "assumptions":
+                "",
+
+            "benefits_a":
+                "",
+
+            "drawbacks_a":
+                "",
+
+            "benefits_b":
+                "",
+
+            "drawbacks_b":
+                "",
+
+            "short_term":
+                "",
+
+            "long_term":
+                "",
+
+            "decision_choice":
+                decision_choice,
+
+            "reasoning":
+                reasoning
+        }
+
+
+        # =================================================
+        # GENERATE AI ANALYSIS ONCE
+        # =================================================
+
+        analysis = get_decision_analysis(
+            decision_data
         )
 
-        short_term = request.form.get(
-            "short_term"
-        )
 
-        long_term = request.form.get(
-            "long_term"
-        )
-
-        decision_choice = request.form.get(
-            "decision_choice"
-        )
-
-        reasoning = request.form.get(
-            "reasoning"
-        )
+        # =================================================
+        # SAVE TO DATABASE
+        # =================================================
 
         connection = get_db()
 
-        connection.execute(
-            """
-            INSERT INTO decisions (
-                user_id,
-                situation,
-                goal,
-                facts,
-                assumptions,
-                option_a,
-                benefits_a,
-                drawbacks_a,
-                option_b,
-                benefits_b,
-                drawbacks_b,
-                short_term,
-                long_term,
-                decision_choice,
-                reasoning
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            """,
-            (
-                session["user_id"],
-                situation,
-                goal,
-                facts,
-                assumptions,
-                option_a,
-                benefits_a,
-                drawbacks_a,
-                option_b,
-                benefits_b,
-                drawbacks_b,
-                short_term,
-                long_term,
-                decision_choice,
-                reasoning
-            )
-        )
+        try:
 
-        connection.commit()
-        connection.close()
+            connection.execute(
+                """
+                INSERT INTO decisions (
+                    user_id,
+                    situation,
+                    goal,
+                    facts,
+                    assumptions,
+                    option_a,
+                    benefits_a,
+                    drawbacks_a,
+                    option_b,
+                    benefits_b,
+                    drawbacks_b,
+                    short_term,
+                    long_term,
+                    decision_choice,
+                    reasoning,
+                    analysis
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s,
+                    %s
+                )
+                """,
+                (
+                    session["user_id"],
+
+                    situation,
+
+                    stored_goal,
+
+                    "",
+
+                    "",
+
+                    option_a,
+
+                    "",
+
+                    "",
+
+                    option_b,
+
+                    "",
+
+                    "",
+
+                    "",
+
+                    "",
+
+                    decision_choice,
+
+                    reasoning,
+
+                    analysis
+                )
+            )
+
+            connection.commit()
+
+
+        except Exception:
+
+            connection.rollback()
+
+            raise
+
+
+        finally:
+
+            connection.close()
+
+
+        # =================================================
+        # RESULT FOR CURRENT PAGE
+        # =================================================
 
         result = {
-            "situation": situation,
-            "goal": goal,
-            "facts": facts,
-            "assumptions": assumptions,
-            "option_a": option_a,
-            "option_b": option_b,
-            "benefits_a": benefits_a,
-            "drawbacks_a": drawbacks_a,
-            "benefits_b": benefits_b,
-            "drawbacks_b": drawbacks_b,
-            "short_term": short_term,
-            "long_term": long_term,
-            "decision_choice": decision_choice,
-            "reasoning": reasoning
+
+            "situation":
+                situation,
+
+            "option_a":
+                option_a,
+
+            "option_b":
+                option_b,
+
+            "factors":
+                priorities,
+
+            "decision_choice":
+                decision_choice,
+
+            "reasoning":
+                reasoning,
+
+            "analysis":
+                analysis
         }
+
+
+    # =====================================================
+    # RENDER
+    # =====================================================
 
     return render_template(
         "decision.html",
-        result=result
+        result=result,
+        message=message
     )
-
-
 # =========================================================
 # STRESS RESET
 # =========================================================
@@ -557,13 +2993,30 @@ def explore():
 # DAILY REFLECTION
 # =========================================================
 
-@app.route("/reflection", methods=["GET", "POST"])
+# =====================================================
+# DAILY REFLECTION
+# =====================================================
+
+# =========================================================
+# DAILY REFLECTION
+# =========================================================
+
+# =========================================================
+# DAILY REFLECTION
+# =========================================================
+
+@app.route(
+    "/reflection",
+    methods=["GET", "POST"]
+)
 def reflection():
 
     if "user_id" not in session:
         return redirect("/login")
 
+
     connection = get_db()
+
 
     # =====================================================
     # CHECK MOST RECENT REFLECTION
@@ -571,8 +3024,7 @@ def reflection():
 
     latest_reflection = connection.execute(
         """
-        SELECT
-            id
+        SELECT id
         FROM reflections
         WHERE user_id = %s
         ORDER BY id DESC
@@ -588,18 +3040,19 @@ def reflection():
 
     feedback_required = False
 
+
     if latest_reflection:
 
         existing_feedback = connection.execute(
             """
-            SELECT
-                id
+            SELECT id
             FROM feedback
             WHERE reflection_id = %s
             LIMIT 1
             """,
             (latest_reflection["id"],)
         ).fetchone()
+
 
         if not existing_feedback:
 
@@ -611,7 +3064,10 @@ def reflection():
     # UNTIL FEEDBACK IS SUBMITTED
     # =====================================================
 
-    if request.method == "GET" and feedback_required:
+    if (
+        request.method == "GET"
+        and feedback_required
+    ):
 
         connection.close()
 
@@ -624,22 +3080,19 @@ def reflection():
 
 
     # =====================================================
-    # POST — SAVE NEW REFLECTION
+    # POST
     # =====================================================
 
     if request.method == "POST":
 
+
         # -------------------------------------------------
         # EXTRA SECURITY CHECK
-        # -------------------------------------------------
-        # Check again in case the user tries to bypass
-        # the page restriction.
         # -------------------------------------------------
 
         latest_reflection = connection.execute(
             """
-            SELECT
-                id
+            SELECT id
             FROM reflections
             WHERE user_id = %s
             ORDER BY id DESC
@@ -653,8 +3106,7 @@ def reflection():
 
             existing_feedback = connection.execute(
                 """
-                SELECT
-                    id
+                SELECT id
                 FROM feedback
                 WHERE reflection_id = %s
                 LIMIT 1
@@ -679,45 +3131,99 @@ def reflection():
         # GET FORM DATA
         # -------------------------------------------------
 
-        situation = request.form.get(
-            "situation"
-        )
+        situation = (
+            request.form.get(
+                "situation"
+            ) or ""
+        ).strip()
 
-        emotion = request.form.get(
-            "emotion"
-        )
 
-        emotion_direction = request.form.get(
-            "emotion_direction"
-        )
+        emotion = (
+            request.form.get(
+                "emotion"
+            ) or ""
+        ).strip()
+
+
+        emotion_direction = (
+            request.form.get(
+                "emotion_direction"
+            ) or ""
+        ).strip()
+
 
         intensity = request.form.get(
             "intensity"
         )
 
-        thought = request.form.get(
-            "thought"
-        )
 
-        supporting_evidence = request.form.get(
-            "evidence"
-        )
+        thought = (
+            request.form.get(
+                "thought"
+            ) or ""
+        ).strip()
 
-        challenging_evidence = request.form.get(
-            "challenging_evidence"
-        )
 
-        alternative = request.form.get(
-            "alternative"
-        )
+        supporting_evidence = (
+            request.form.get(
+                "evidence"
+            ) or ""
+        ).strip()
 
-        response = request.form.get(
-            "response"
-        )
 
-        insights = request.form.get(
-            "insights"
-        )
+        challenging_evidence = (
+            request.form.get(
+                "challenging_evidence"
+            ) or ""
+        ).strip()
+
+
+        alternative = (
+            request.form.get(
+                "alternative"
+            ) or ""
+        ).strip()
+
+
+        response = (
+            request.form.get(
+                "response"
+            ) or ""
+        ).strip()
+
+
+        insights = (
+            request.form.get(
+                "insights"
+            ) or ""
+        ).strip()
+
+
+        # =================================================
+        # VALIDATION
+        # =================================================
+
+        if (
+            not situation
+            or not emotion
+            or not thought
+            or not supporting_evidence
+            or not challenging_evidence
+            or not alternative
+            or not response
+            or not insights
+        ):
+
+            connection.close()
+
+            return render_template(
+                "reflection.html",
+                entries=[],
+                message=(
+                    "Please complete all reflection questions."
+                ),
+                feedback_required=False
+            )
 
 
         # =================================================
@@ -726,9 +3232,14 @@ def reflection():
 
         try:
 
-            intensity = int(intensity)
+            intensity = int(
+                intensity
+            )
 
-        except (TypeError, ValueError):
+        except (
+            TypeError,
+            ValueError
+        ):
 
             connection.close()
 
@@ -765,12 +3276,15 @@ def reflection():
 
 
         # =================================================
-        # VALIDATE INTENSITY SIGN
+        # VALIDATE INTENSITY RANGE
         # =================================================
 
         if emotion_direction == "negative":
 
-            if intensity < -5 or intensity > -1:
+            if (
+                intensity < -5
+                or intensity > -1
+            ):
 
                 connection.close()
 
@@ -785,9 +3299,12 @@ def reflection():
                 )
 
 
-        elif emotion_direction == "positive":
+        else:
 
-            if intensity < 1 or intensity > 5:
+            if (
+                intensity < 1
+                or intensity > 5
+            ):
 
                 connection.close()
 
@@ -808,17 +3325,59 @@ def reflection():
 
         evidence = (
             "Supports: "
-            + (supporting_evidence or "")
-            + "\n\nChallenges: "
-            + (challenging_evidence or "")
+            + supporting_evidence
+            + "\n\n"
+            + "Challenges: "
+            + challenging_evidence
         )
 
 
         # =================================================
-        # SAVE REFLECTION
+        # BUILD REFLECTION DATA
         # =================================================
 
-        cursor = connection.execute(
+        reflection_data = {
+
+            "situation":
+                situation,
+
+            "emotion":
+                emotion,
+
+            "intensity":
+                intensity,
+
+            "thought":
+                thought,
+
+            "evidence":
+                evidence,
+
+            "alternative":
+                alternative,
+
+            "response":
+                response,
+
+            "insights":
+                insights
+        }
+
+
+        # =================================================
+        # GENERATE ANALYSIS ONCE
+        # =================================================
+
+        analysis = get_reflection_analysis(
+            reflection_data
+        )
+
+
+        # =================================================
+        # SAVE REFLECTION + ANALYSIS
+        # =================================================
+
+        connection.execute(
             """
             INSERT INTO reflections (
                 user_id,
@@ -829,9 +3388,13 @@ def reflection():
                 evidence,
                 alternative,
                 response,
-                insights
+                insights,
+                analysis
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (
+                %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s
+            )
             """,
             (
                 session["user_id"],
@@ -842,7 +3405,8 @@ def reflection():
                 evidence,
                 alternative,
                 response,
-                insights
+                insights,
+                analysis
             )
         )
 
@@ -853,14 +3417,16 @@ def reflection():
 
 
         # =================================================
-        # SEND USER DIRECTLY TO FEEDBACK
+        # SEND USER TO FEEDBACK
         # =================================================
 
-        return redirect("/feedback")
+        return redirect(
+            "/feedback"
+        )
 
 
     # =====================================================
-    # LOAD REFLECTION HISTORY
+    # LOAD EXISTING ENTRIES
     # =====================================================
 
     entries = connection.execute(
@@ -886,10 +3452,6 @@ def reflection():
 
     connection.close()
 
-
-    # =====================================================
-    # DISPLAY REFLECTION PAGE
-    # =====================================================
 
     return render_template(
         "reflection.html",
@@ -1248,6 +3810,21 @@ def framework():
 # =========================================================
 # HISTORY
 # =========================================================
+# =====================================================
+# HISTORY
+# =====================================================
+
+# =========================================================
+# HISTORY
+# =========================================================
+
+# =========================================================
+# HISTORY
+# =========================================================
+
+# =========================================================
+# HISTORY
+# =========================================================
 
 @app.route("/history")
 def history():
@@ -1255,13 +3832,18 @@ def history():
     if "user_id" not in session:
         return redirect("/login")
 
+
     connection = get_db()
 
-    illinois_timezone = ZoneInfo("America/Chicago")
 
-    # -----------------------------------------------------
+    illinois_timezone = ZoneInfo(
+        "America/Chicago"
+    )
+
+
+    # =====================================================
     # REFLECTIONS
-    # -----------------------------------------------------
+    # =====================================================
 
     reflections = connection.execute(
         """
@@ -1275,7 +3857,8 @@ def history():
             evidence,
             alternative,
             response,
-            insights
+            insights,
+            analysis
         FROM reflections
         WHERE user_id = %s
         ORDER BY id DESC
@@ -1283,48 +3866,139 @@ def history():
         (session["user_id"],)
     ).fetchall()
 
-    # -----------------------------------------------------
-    # CONVERT REFLECTION TIMES
-    # -----------------------------------------------------
 
     converted_reflections = []
 
+
+    # =====================================================
+    # PROCESS REFLECTIONS
+    # =====================================================
+
     for reflection in reflections:
 
-        reflection_data = dict(reflection)
+        reflection_data = dict(
+            reflection
+        )
 
-        if reflection_data["created_at"]:
+
+        # -------------------------------------------------
+        # TIME
+        # -------------------------------------------------
+
+        if reflection_data.get(
+            "created_at"
+        ):
 
             try:
 
-                utc_time = datetime.strptime(
-                    reflection_data["created_at"],
-                    "%Y-%m-%d %H:%M:%S"
-                ).replace(
-                    tzinfo=ZoneInfo("UTC")
+                created_at = (
+                    reflection_data[
+                        "created_at"
+                    ]
                 )
 
-                illinois_time = utc_time.astimezone(
-                    illinois_timezone
-                )
+
+                if isinstance(
+                    created_at,
+                    datetime
+                ):
+
+                    if created_at.tzinfo is None:
+
+                        created_at = (
+                            created_at.replace(
+                                tzinfo=ZoneInfo("UTC")
+                            )
+                        )
+
+                else:
+
+                    created_at = (
+                        datetime.strptime(
+                            str(created_at),
+                            "%Y-%m-%d %H:%M:%S"
+                        ).replace(
+                            tzinfo=ZoneInfo("UTC")
+                        )
+                    )
+
 
                 reflection_data["created_at"] = (
-                    illinois_time.strftime(
+                    created_at
+                    .astimezone(
+                        illinois_timezone
+                    )
+                    .strftime(
                         "%B %d, %Y at %I:%M %p"
                     )
                 )
 
-            except (ValueError, TypeError):
+
+            except (
+                ValueError,
+                TypeError
+            ):
 
                 pass
+
+
+        # -------------------------------------------------
+        # OLD REFLECTION FALLBACK
+        # -------------------------------------------------
+
+        if not reflection_data.get(
+            "analysis"
+        ):
+
+            try:
+
+                fallback = analyze_reflection(
+                    reflection_data
+                )
+
+
+                reflection_data["analysis"] = (
+                    "\n\n".join(
+                        select_reflection_analysis(
+                            fallback
+                        )
+                    )
+                )
+
+
+            except Exception as error:
+
+                print(
+                    "Reflection fallback error:",
+                    error
+                )
+
+
+                reflection_data["analysis"] = ""
+
+
+        # -------------------------------------------------
+        # CREATE LOCAL SUMMARY
+        # -------------------------------------------------
+
+        reflection_data[
+            "analysis_summary"
+        ] = make_analysis_summary(
+            reflection_data.get(
+                "analysis",
+                ""
+            )
+        )
+
 
         converted_reflections.append(
             reflection_data
         )
 
-    # -----------------------------------------------------
+
+    # =====================================================
     # DECISIONS
-    # -----------------------------------------------------
+    # =====================================================
 
     decisions = connection.execute(
         """
@@ -1333,18 +4007,11 @@ def history():
             created_at,
             situation,
             goal,
-            facts,
-            assumptions,
             option_a,
-            benefits_a,
-            drawbacks_a,
             option_b,
-            benefits_b,
-            drawbacks_b,
-            short_term,
-            long_term,
             decision_choice,
-            reasoning
+            reasoning,
+            analysis
         FROM decisions
         WHERE user_id = %s
         ORDER BY id DESC
@@ -1352,54 +4019,194 @@ def history():
         (session["user_id"],)
     ).fetchall()
 
-    # -----------------------------------------------------
-    # CONVERT DECISION TIMES
-    # -----------------------------------------------------
 
     converted_decisions = []
 
+
+    # =====================================================
+    # PROCESS DECISIONS
+    # =====================================================
+
     for decision in decisions:
 
-        decision_data = dict(decision)
+        decision_data = dict(
+            decision
+        )
 
-        if decision_data["created_at"]:
+
+        # -------------------------------------------------
+        # TIME
+        # -------------------------------------------------
+
+        if decision_data.get(
+            "created_at"
+        ):
 
             try:
 
-                utc_time = datetime.strptime(
-                    decision_data["created_at"],
-                    "%Y-%m-%d %H:%M:%S"
-                ).replace(
-                    tzinfo=ZoneInfo("UTC")
+                created_at = (
+                    decision_data[
+                        "created_at"
+                    ]
                 )
 
-                illinois_time = utc_time.astimezone(
-                    illinois_timezone
-                )
+
+                if isinstance(
+                    created_at,
+                    datetime
+                ):
+
+                    if created_at.tzinfo is None:
+
+                        created_at = (
+                            created_at.replace(
+                                tzinfo=ZoneInfo("UTC")
+                            )
+                        )
+
+                else:
+
+                    created_at = (
+                        datetime.strptime(
+                            str(created_at),
+                            "%Y-%m-%d %H:%M:%S"
+                        ).replace(
+                            tzinfo=ZoneInfo("UTC")
+                        )
+                    )
+
 
                 decision_data["created_at"] = (
-                    illinois_time.strftime(
+                    created_at
+                    .astimezone(
+                        illinois_timezone
+                    )
+                    .strftime(
                         "%B %d, %Y at %I:%M %p"
                     )
                 )
 
-            except (ValueError, TypeError):
+
+            except (
+                ValueError,
+                TypeError
+            ):
 
                 pass
+
+
+        # -------------------------------------------------
+        # GET PRIORITIES
+        # -------------------------------------------------
+
+        stored_goal = (
+            decision_data.get(
+                "goal"
+            ) or ""
+        ).strip()
+
+
+        if stored_goal.lower().startswith(
+            "priorities:"
+        ):
+
+            decision_data["priorities"] = (
+                stored_goal[
+                    len("Priorities:"):
+                ].strip()
+            )
+
+        else:
+
+            decision_data["priorities"] = (
+                stored_goal
+            )
+
+
+        # -------------------------------------------------
+        # OLD DECISION FALLBACK
+        # -------------------------------------------------
+
+        if not decision_data.get(
+            "analysis"
+        ):
+
+            try:
+
+                # These fields are only needed
+                # by the legacy fallback analyzer.
+
+                decision_data["facts"] = ""
+
+                decision_data["assumptions"] = ""
+
+                decision_data["benefits_a"] = ""
+
+                decision_data["drawbacks_a"] = ""
+
+                decision_data["benefits_b"] = ""
+
+                decision_data["drawbacks_b"] = ""
+
+                decision_data["short_term"] = ""
+
+                decision_data["long_term"] = ""
+
+
+                fallback = analyze_decision(
+                    decision_data
+                )
+
+
+                decision_data["analysis"] = (
+                    "\n\n".join(
+                        select_decision_analysis(
+                            fallback
+                        )
+                    )
+                )
+
+
+            except Exception as error:
+
+                print(
+                    "Decision fallback error:",
+                    error
+                )
+
+
+                decision_data["analysis"] = ""
+
+
+        # -------------------------------------------------
+        # CREATE LOCAL SUMMARY
+        # -------------------------------------------------
+
+        decision_data[
+            "analysis_summary"
+        ] = make_analysis_summary(
+            decision_data.get(
+                "analysis",
+                ""
+            )
+        )
+
 
         converted_decisions.append(
             decision_data
         )
 
-    # -----------------------------------------------------
-    # CLOSE DATABASE
-    # -----------------------------------------------------
+
+    # =====================================================
+    # CLOSE
+    # =====================================================
 
     connection.close()
 
-    # -----------------------------------------------------
-    # SEND DATA TO HISTORY PAGE
-    # -----------------------------------------------------
+
+    # =====================================================
+    # RENDER HISTORY
+    # =====================================================
 
     return render_template(
         "history.html",
