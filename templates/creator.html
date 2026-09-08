@@ -6,954 +6,1533 @@ Creator Analytics | RationalMind
 
 {% block content %}
 
-<section class="dashboard-header">
+<style>
+
+/* =========================================================
+   CREATOR ANALYTICS — PAGE DESIGN
+========================================================= */
+
+.creator-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 60px;
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.creator-header {
+    margin-bottom: 32px;
+}
+
+.creator-header h1 {
+    margin-bottom: 10px;
+}
+
+.creator-header > p:last-child {
+    max-width: 760px;
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   SECTION STRUCTURE
+========================================================= */
+
+.analytics-section {
+    margin-top: 42px;
+}
+
+.analytics-section-header {
+    margin-bottom: 18px;
+}
+
+.analytics-section-header h2 {
+    margin-bottom: 6px;
+}
+
+.analytics-section-header p {
+    max-width: 760px;
+    line-height: 1.65;
+}
+
+
+/* =========================================================
+   HERO METRICS
+========================================================= */
+
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.metric-card {
+    min-height: 135px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.metric-card .metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+
+.metric-card .metric-label {
+    font-size: 0.95rem;
+    opacity: 0.82;
+}
+
+.metric-card .metric-note {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    opacity: 0.65;
+}
+
+
+/* =========================================================
+   TWO COLUMN LAYOUT
+========================================================= */
+
+.analytics-two-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.analytics-three-column {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+
+/* =========================================================
+   ANALYTICS CARDS
+========================================================= */
+
+.analytics-card {
+    height: 100%;
+}
+
+.analytics-card h3 {
+    margin-bottom: 12px;
+}
+
+.analytics-card p {
+    line-height: 1.65;
+}
+
+.analytics-card .large-number {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+
+.analytics-card .subtle {
+    opacity: 0.68;
+}
+
+
+/* =========================================================
+   BEFORE / AFTER DISPLAY
+========================================================= */
+
+.before-after {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.before-after-box {
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.before-after-box span {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.62;
+    margin-bottom: 5px;
+}
+
+.before-after-box strong {
+    font-size: 1.25rem;
+}
+
+
+/* =========================================================
+   CHANGE SIGNAL
+========================================================= */
+
+.change-signal {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   DISTRIBUTION
+========================================================= */
+
+.outcome-card {
+    text-align: center;
+}
+
+.outcome-card .large-number {
+    font-size: 2rem;
+    margin-bottom: 7px;
+}
+
+.outcome-card p {
+    margin: 0;
+    opacity: 0.78;
+}
+
+
+/* =========================================================
+   LISTS
+========================================================= */
+
+.analytics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.analytics-list-item {
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.analytics-list-item strong {
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   TRANSITIONS
+========================================================= */
+
+.transition-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.transition-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.transition-name {
+    font-weight: 600;
+}
+
+.transition-count {
+    font-size: 0.88rem;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   FEEDBACK
+========================================================= */
+
+.feedback-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.feedback-card {
+    padding: 18px;
+}
+
+.feedback-topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.feedback-rating {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.feedback-date {
+    font-size: 0.82rem;
+    opacity: 0.6;
+}
+
+.feedback-detail {
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+.feedback-comment {
+    margin-top: 13px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   GROWTH SIGNAL
+========================================================= */
+
+.growth-card {
+    padding: 24px;
+}
+
+.growth-card .growth-label {
+    margin-bottom: 8px;
+}
 
-    <p class="eyebrow">
-        CREATOR ANALYTICS
-    </p>
+.growth-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+}
 
-    <h1>
-        RationalMind Insights
-    </h1>
+.growth-card p {
+    max-width: 820px;
+    line-height: 1.7;
+}
 
-    <p>
-        Aggregate, self-reported data showing how
-        RationalMind is being used and how users report
-        changes in their emotional states.
-    </p>
 
-</section>
+/* =========================================================
+   INFORMATION CARDS
+========================================================= */
 
+.info-card {
+    padding: 20px;
+}
 
-<!-- ================================================= -->
-<!-- KEY METRICS -->
-<!-- ================================================= -->
+.info-card p {
+    line-height: 1.7;
+}
 
-<section>
+.info-card p:last-child {
+    margin-bottom: 0;
+}
 
-    <h2>Overview</h2>
 
-    <div class="dashboard-grid">
+/* =========================================================
+   PRIVACY CARD
+========================================================= */
 
-        <div class="feedback-success">
+.creator-privacy {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
 
-            <h3>
-                {{ total_users }}
-            </h3>
+.creator-privacy strong {
+    display: inline-block;
+    margin-bottom: 8px;
+}
 
-            <p>
-                Total Users
-            </p>
 
-        </div>
+/* =========================================================
+   LIMITATION
+========================================================= */
 
+.analytics-footnote {
+    margin-top: 32px;
+    opacity: 0.72;
+    line-height: 1.7;
+}
 
-        <div class="feedback-success">
+.analytics-footnote strong {
+    opacity: 1;
+}
 
-            <h3>
-                {{ total_reflections }}
-            </h3>
 
-            <p>
-                Total Reflections
-            </p>
+/* =========================================================
+   RESPONSIVE
+========================================================= */
 
-        </div>
+@media (max-width: 900px) {
 
+    .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-        <div class="feedback-success">
+    .analytics-two-column {
+        grid-template-columns: 1fr;
+    }
 
-            <h3>
-                {{ total_feedback }}
-            </h3>
+    .analytics-three-column {
+        grid-template-columns: 1fr;
+    }
 
-            <p>
-                Feedback Responses
-            </p>
+}
 
-        </div>
 
+@media (max-width: 600px) {
 
-        <div class="feedback-success">
+    .metric-grid {
+        grid-template-columns: 1fr;
+    }
 
-            <h3>
+    .before-after {
+        grid-template-columns: 1fr;
+    }
 
-                {% if average_rating is not none %}
+    .transition-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
 
-                    {{ average_rating }}/5
+}
 
-                {% else %}
+</style>
 
-                    —
 
-                {% endif %}
+<main class="page-container creator-page">
 
-            </h3>
 
-            <p>
-                Average Rating
-            </p>
+    <!-- ========================================================= -->
+    <!-- HEADER -->
+    <!-- ========================================================= -->
 
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- DATA COVERAGE -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Data Coverage</h2>
-
-    <p>
-        These measurements show how much of the collected
-        reflection data can currently be used for
-        before-and-after analysis.
-    </p>
-
-    <div class="dashboard-grid">
-
-
-        <div class="feedback-success">
-
-            <h3>
-
-                {% if feedback_rate is not none %}
-
-                    {{ feedback_rate }}%
-
-                {% else %}
-
-                    —
-
-                {% endif %}
-
-            </h3>
-
-            <p>
-                Reflections with Feedback
-            </p>
-
-        </div>
-
-
-        <div class="feedback-success">
-
-            <h3>
-                {{ total_comparisons }}
-            </h3>
-
-            <p>
-                Valid Before / After Comparisons
-            </p>
-
-        </div>
-
-
-        <div class="feedback-success">
-
-            <h3>
-                {{ feedback_reflections }}
-            </h3>
-
-            <p>
-                Reflections Linked to Feedback
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- EMOTIONAL IMPACT -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Emotional Impact</h2>
-
-    <p>
-        Intensity is evaluated according to the user's
-        starting emotional direction.
-    </p>
-
-    <div class="dashboard-grid">
-
-
-        <!-- NEGATIVE -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Negative Emotions
-            </h3>
-
-            {% if average_negative_before is not none %}
-
-                <p>
-                    Before:
-                    <strong>
-                        {{ average_negative_before }}
-                    </strong>
-                </p>
-
-                <p>
-                    After:
-                    <strong>
-                        {{ average_negative_after }}
-                    </strong>
-                </p>
-
-
-                {% if negative_change > 0 %}
-
-                    <p>
-                        ↓
-                        <strong>
-                            {{ negative_change }}
-                        </strong>
-                        average reduction
-                    </p>
-
-                {% elif negative_change == 0 %}
-
-                    <p>
-                        No average change
-                    </p>
-
-                {% else %}
-
-                    <p>
-                        ↑
-                        <strong>
-                            {{ negative_change|abs }}
-                        </strong>
-                        average increase
-                    </p>
-
-                {% endif %}
-
-            {% else %}
-
-                <p>
-                    Not enough data yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- POSITIVE -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Positive Emotions
-            </h3>
-
-            {% if average_positive_before is not none %}
-
-                <p>
-                    Before:
-                    <strong>
-                        {{ average_positive_before }}
-                    </strong>
-                </p>
-
-                <p>
-                    After:
-                    <strong>
-                        {{ average_positive_after }}
-                    </strong>
-                </p>
-
-
-                {% if positive_change > 0 %}
-
-                    <p>
-                        ↑
-                        <strong>
-                            {{ positive_change }}
-                        </strong>
-                        average increase
-                    </p>
-
-                {% elif positive_change == 0 %}
-
-                    <p>
-                        No average change
-                    </p>
-
-                {% else %}
-
-                    <p>
-                        ↓
-                        <strong>
-                            {{ positive_change|abs }}
-                        </strong>
-                        average decrease
-                    </p>
-
-                {% endif %}
-
-            {% else %}
-
-                <p>
-                    Not enough data yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- IMPROVEMENT -->
-
-        <div class="feedback-success">
-
-            <h3>
-
-                {% if improvement_percentage is not none %}
-
-                    {{ improvement_percentage }}%
-
-                {% else %}
-
-                    —
-
-                {% endif %}
-
-            </h3>
-
-            <p>
-                Comparisons moving in the intended direction
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- OUTCOME DISTRIBUTION -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Reported Outcomes</h2>
-
-    <p>
-        Each valid before-and-after comparison is classified
-        according to the direction of the reported change.
-    </p>
-
-    <div class="dashboard-grid">
-
-
-        <div class="feedback-success">
-
-            <h3>
-                {{ improved }}
-            </h3>
-
-            <p>
-                Improved
-            </p>
-
-        </div>
-
-
-        <div class="feedback-success">
-
-            <h3>
-                {{ unchanged }}
-            </h3>
-
-            <p>
-                No Meaningful Change
-            </p>
-
-        </div>
-
-
-        <div class="feedback-success">
-
-            <h3>
-                {{ worsened }}
-            </h3>
-
-            <p>
-                Worsened
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- GROWTH SIGNAL -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Growth Signal</h2>
-
-    <div class="feedback-success">
+    <section class="dashboard-header creator-header">
 
         <p class="eyebrow">
-            CURRENT DATA INTERPRETATION
+            CREATOR ANALYTICS
         </p>
 
-        <h3>
-            {{ growth_level }}
-        </h3>
+        <h1>
+            RationalMind Insights
+        </h1>
 
         <p>
-            {{ growth_signal }}
+            Aggregate, self-reported data showing how RationalMind
+            is being used and how users report changes in their
+            emotional states.
         </p>
 
-        <small>
-            This is a descriptive data signal, not a
-            clinical conclusion or proof that RationalMind
-            caused the reported changes.
-        </small>
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 1. OVERVIEW -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                OVERVIEW
+            </p>
+
+            <h2>
+                At a Glance
+            </h2>
+
+            <p>
+                A high-level view of activity and user-reported
+                feedback across RationalMind.
+            </p>
+
+        </div>
+
+
+        <div class="metric-grid">
+
+
+            <div class="feedback-success metric-card">
+
+                <div class="metric-value">
+                    {{ total_users }}
+                </div>
+
+                <div class="metric-label">
+                    Total Users
+                </div>
+
+            </div>
+
+
+            <div class="feedback-success metric-card">
+
+                <div class="metric-value">
+                    {{ total_reflections }}
+                </div>
+
+                <div class="metric-label">
+                    Total Reflections
+                </div>
+
+            </div>
+
+
+            <div class="feedback-success metric-card">
+
+                <div class="metric-value">
+                    {{ total_feedback }}
+                </div>
+
+                <div class="metric-label">
+                    Feedback Responses
+                </div>
+
+            </div>
+
+
+            <div class="feedback-success metric-card">
+
+                <div class="metric-value">
+
+                    {% if average_rating is not none %}
+                        {{ average_rating }}/5
+                    {% else %}
+                        —
+                    {% endif %}
+
+                </div>
+
+                <div class="metric-label">
+                    Average Rating
+                </div>
+
+            </div>
+
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 2. DATA QUALITY / COVERAGE -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                DATA QUALITY
+            </p>
+
+            <h2>
+                Data Coverage
+            </h2>
+
+            <p>
+                These measurements show how much of the collected
+                reflection data can currently support before-and-after
+                emotional analysis.
+            </p>
+
+        </div>
+
+
+        <div class="analytics-three-column">
+
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    {% if feedback_rate is not none %}
+                        {{ feedback_rate }}%
+                    {% else %}
+                        —
+                    {% endif %}
+                </h3>
+
+                <p>
+                    Reflections with Feedback
+                </p>
+
+                <p class="subtle">
+                    Percentage of reflections that received
+                    completed feedback.
+                </p>
+
+            </div>
+
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    {{ total_comparisons }}
+                </h3>
+
+                <p>
+                    Valid Before / After Comparisons
+                </p>
+
+                <p class="subtle">
+                    Comparisons with usable emotional intensity data.
+                </p>
+
+            </div>
+
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    {{ feedback_reflections }}
+                </h3>
+
+                <p>
+                    Reflections Linked to Feedback
+                </p>
+
+                <p class="subtle">
+                    Reflections for which corresponding feedback exists.
+                </p>
+
+            </div>
+
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 3. EMOTIONAL IMPACT -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                EMOTIONAL IMPACT
+            </p>
+
+            <h2>
+                Before & After
+            </h2>
+
+            <p>
+                Intensity is interpreted according to whether the
+                user's starting emotional state was negative or positive.
+            </p>
+
+        </div>
+
+
+        <div class="analytics-two-column">
+
+
+            <!-- NEGATIVE -->
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    Negative Emotions
+                </h3>
+
+                {% if average_negative_before is not none %}
+
+                   <div class="before-after">
+
+    <div class="before-after-box">
+
+        <span>
+            Before
+        </span>
+
+        <strong>
+            -{{ average_negative_before|abs }}
+        </strong>
 
     </div>
 
-</section>
+
+    <div class="before-after-box">
+
+        <span>
+            After
+        </span>
+
+        <strong>
+            -{{ average_negative_after|abs }}
+        </strong>
+
+    </div>
+
+</div>
 
 
-<!-- ================================================= -->
-<!-- EMOTION TRANSITIONS -->
-<!-- ================================================= -->
+                    <div class="change-signal">
 
-<section>
+                        {% if negative_change > 0 %}
 
-    <h2>Common Emotion Transitions</h2>
+                            ↓
+                            {{ negative_change }}
+                            average reduction
 
-    <p>
-        The most frequently reported emotional transitions
-        associated with completed reflections.
-    </p>
+                        {% elif negative_change == 0 %}
 
-
-    {% if transitions %}
-
-        <div class="feedback-list">
-
-            {% for transition in transitions %}
-
-                <div class="feedback-success">
-
-                    <h3>
-
-                        {{ transition["before"] }}
-
-                        →
-
-                        {{ transition["after"] }}
-
-                    </h3>
-
-                    <p>
-
-                        {{ transition["amount"] }}
-
-                        {% if transition["amount"] == 1 %}
-
-                            report
+                            No average change
 
                         {% else %}
 
-                            reports
+                            ↑
+                            {{ negative_change|abs }}
+                            average increase
 
+                        {% endif %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>
+                        Not enough data yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- POSITIVE -->
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    Positive Emotions
+                </h3>
+
+                {% if average_positive_before is not none %}
+
+                    <div class="before-after">
+
+                        <div class="before-after-box">
+
+                            <span>
+                                Before
+                            </span>
+
+                            <strong>
+                                {{ average_positive_before }}
+                            </strong>
+
+                        </div>
+
+
+                        <div class="before-after-box">
+
+                            <span>
+                                After
+                            </span>
+
+                            <strong>
+                                {{ average_positive_after }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="change-signal">
+
+                        {% if positive_change > 0 %}
+
+                            ↑
+                            {{ positive_change }}
+                            average increase
+
+                        {% elif positive_change == 0 %}
+
+                            No average change
+
+                        {% else %}
+
+                            ↓
+                            {{ positive_change|abs }}
+                            average decrease
+
+                        {% endif %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>
+                        Not enough data yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+        </div>
+
+
+        <!-- OVERALL IMPROVEMENT -->
+
+        <div style="margin-top: 18px;">
+
+            <div class="feedback-success analytics-card">
+
+                <p class="eyebrow">
+                    OVERALL SIGNAL
+                </p>
+
+                <div class="large-number">
+
+                    {% if improvement_percentage is not none %}
+                        {{ improvement_percentage }}%
+                    {% else %}
+                        —
+                    {% endif %}
+
+                </div>
+
+                <p>
+                    Comparisons moving in the intended direction
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 4. REPORTED OUTCOMES -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                OUTCOMES
+            </p>
+
+            <h2>
+                Reported Emotional Outcomes
+            </h2>
+
+            <p>
+                Each valid before-and-after comparison is classified
+                according to the direction of the reported change.
+            </p>
+
+        </div>
+
+
+        <div class="analytics-three-column">
+
+
+            <div class="feedback-success analytics-card outcome-card">
+
+                <div class="large-number">
+                    {{ improved }}
+                </div>
+
+                <p>
+                    Improved
+                </p>
+
+            </div>
+
+
+            <div class="feedback-success analytics-card outcome-card">
+
+                <div class="large-number">
+                    {{ unchanged }}
+                </div>
+
+                <p>
+                    No Meaningful Change
+                </p>
+
+            </div>
+
+
+            <div class="feedback-success analytics-card outcome-card">
+
+                <div class="large-number">
+                    {{ worsened }}
+                </div>
+
+                <p>
+                    Worsened
+                </p>
+
+            </div>
+
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 5. GROWTH SIGNAL -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                INTERPRETATION
+            </p>
+
+            <h2>
+                Growth Signal
+            </h2>
+
+        </div>
+
+
+        <div class="feedback-success growth-card">
+
+            <p class="eyebrow growth-label">
+                CURRENT DATA INTERPRETATION
+            </p>
+
+            <h3>
+                {{ growth_level }}
+            </h3>
+
+            <p>
+                {{ growth_signal }}
+            </p>
+
+            <small>
+                This is a descriptive data signal, not a clinical
+                conclusion or proof that RationalMind caused the
+                reported changes.
+            </small>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 6. EMOTION TRANSITIONS -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                PATTERNS
+            </p>
+
+            <h2>
+                Common Emotion Transitions
+            </h2>
+
+            <p>
+                The most frequently reported emotional transitions
+                associated with completed reflections.
+            </p>
+
+        </div>
+
+
+        {% if transitions %}
+
+            <div class="transition-list">
+
+                {% for transition in transitions %}
+
+                    <div class="feedback-success transition-item">
+
+                        <div class="transition-name">
+
+                            {{ transition["before"] }}
+
+                            →
+
+                            {{ transition["after"] }}
+
+                        </div>
+
+                        <div class="transition-count">
+
+                            {{ transition["amount"] }}
+
+                            {% if transition["amount"] == 1 %}
+                                report
+                            {% else %}
+                                reports
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="feedback-success analytics-card">
+
+                <p>
+                    Not enough data yet.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 7. EMOTIONAL PATTERNS -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                EMOTIONAL PATTERNS
+            </p>
+
+            <h2>
+                Starting & Ending States
+            </h2>
+
+            <p>
+                These summaries show which emotional states appear
+                most frequently before and after reflection feedback.
+            </p>
+
+        </div>
+
+
+        <div class="analytics-two-column">
+
+
+            <!-- STARTING -->
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    Most Common Starting Emotion
+                </h3>
+
+                {% if starting_emotion %}
+
+                    <div class="large-number">
+                        {{ starting_emotion["emotion"] }}
+                    </div>
+
+                    <p class="subtle">
+
+                        {{ starting_emotion["amount"] }}
+
+                        {% if starting_emotion["amount"] == 1 %}
+                            report
+                        {% else %}
+                            reports
                         {% endif %}
 
                     </p>
 
-                </div>
+                {% else %}
 
-            {% endfor %}
+                    <p>
+                        Not enough data yet.
+                    </p>
 
-        </div>
+                {% endif %}
 
-    {% else %}
-
-        <p>
-            Not enough data yet.
-        </p>
-
-    {% endif %}
-
-</section>
+            </div>
 
 
-<!-- ================================================= -->
-<!-- EMOTIONAL PATTERNS -->
-<!-- ================================================= -->
+            <!-- ENDING -->
 
-<section>
+            <div class="feedback-success analytics-card">
 
-    <h2>Emotional Patterns</h2>
+                <h3>
+                    Most Common Ending Emotion
+                </h3>
 
-    <div class="dashboard-grid">
+                {% if ending_emotion %}
 
-
-        <!-- STARTING -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Most Common Starting Emotion
-            </h3>
-
-            {% if starting_emotion %}
-
-                <p>
-
-                    <strong>
-                        {{ starting_emotion["emotion"] }}
-                    </strong>
-
-                </p>
-
-                <small>
-
-                    {{ starting_emotion["amount"] }}
-
-                    {% if starting_emotion["amount"] == 1 %}
-                        report
-                    {% else %}
-                        reports
-                    {% endif %}
-
-                </small>
-
-            {% else %}
-
-                <p>
-                    Not enough data yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- ENDING -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Most Common Ending Emotion
-            </h3>
-
-            {% if ending_emotion %}
-
-                <p>
-
-                    <strong>
+                    <div class="large-number">
                         {{ ending_emotion["emotion"] }}
-                    </strong>
+                    </div>
 
-                </p>
+                    <p class="subtle">
 
-                <small>
+                        {{ ending_emotion["amount"] }}
 
-                    {{ ending_emotion["amount"] }}
-
-                    {% if ending_emotion["amount"] == 1 %}
-                        report
-                    {% else %}
-                        reports
-                    {% endif %}
-
-                </small>
-
-            {% else %}
-
-                <p>
-                    Not enough data yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- TOP EMOTIONS -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Most Frequently Reported Emotions</h2>
-
-    <div class="dashboard-grid">
-
-
-        <!-- STARTING STATES -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Starting States
-            </h3>
-
-            {% if starting_emotions %}
-
-                {% for emotion in starting_emotions %}
-
-                    <p>
-
-                        <strong>
-                            {{ loop.index }}.
-                        </strong>
-
-                        {{ emotion["emotion"] }}
-
-                        —
-
-                        {{ emotion["amount"] }}
+                        {% if ending_emotion["amount"] == 1 %}
+                            report
+                        {% else %}
+                            reports
+                        {% endif %}
 
                     </p>
 
-                {% endfor %}
-
-            {% else %}
-
-                <p>
-                    No data yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-
-        <!-- ENDING STATES -->
-
-        <div class="feedback-success">
-
-            <h3>
-                Ending States
-            </h3>
-
-            {% if ending_emotions %}
-
-                {% for emotion in ending_emotions %}
+                {% else %}
 
                     <p>
-
-                        <strong>
-                            {{ loop.index }}.
-                        </strong>
-
-                        {{ emotion["emotion"] }}
-
-                        —
-
-                        {{ emotion["amount"] }}
-
+                        Not enough data yet.
                     </p>
+
+                {% endif %}
+
+            </div>
+
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 8. MOST FREQUENT EMOTIONS -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                DISTRIBUTION
+            </p>
+
+            <h2>
+                Most Frequently Reported Emotions
+            </h2>
+
+        </div>
+
+
+        <div class="analytics-two-column">
+
+
+            <!-- STARTING STATES -->
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    Starting States
+                </h3>
+
+
+                {% if starting_emotions %}
+
+                    <div class="analytics-list">
+
+                        {% for emotion in starting_emotions %}
+
+                            <div class="analytics-list-item">
+
+                                <strong>
+                                    {{ loop.index }}.
+                                </strong>
+
+                                {{ emotion["emotion"] }}
+
+                                —
+
+                                {{ emotion["amount"] }}
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>
+                        No data yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- ENDING STATES -->
+
+            <div class="feedback-success analytics-card">
+
+                <h3>
+                    Ending States
+                </h3>
+
+
+                {% if ending_emotions %}
+
+                    <div class="analytics-list">
+
+                        {% for emotion in ending_emotions %}
+
+                            <div class="analytics-list-item">
+
+                                <strong>
+                                    {{ loop.index }}.
+                                </strong>
+
+                                {{ emotion["emotion"] }}
+
+                                —
+
+                                {{ emotion["amount"] }}
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p>
+                        No data yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 9. USER FEEDBACK -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                QUALITATIVE FEEDBACK
+            </p>
+
+            <h2>
+                Recent User Feedback
+            </h2>
+
+            <p>
+                Feedback is shown without usernames or email addresses.
+                Comments provide qualitative context that numerical
+                metrics alone cannot capture.
+            </p>
+
+        </div>
+
+
+        {% if recent_feedback %}
+
+            <div class="feedback-list">
+
+                {% for item in recent_feedback %}
+
+                    <div class="feedback-success feedback-card">
+
+
+                        <div class="feedback-topline">
+
+                            <div class="feedback-rating">
+                                {{ item["rating"] }}/5
+                            </div>
+
+                            <div class="feedback-date">
+                                {{ item["created_at"] }}
+                            </div>
+
+                        </div>
+
+
+                        {% if item["before_emotion"]
+                              and item["after_emotion"] %}
+
+                            <div class="feedback-detail">
+
+                                <strong>
+                                    Emotional transition:
+                                </strong>
+
+                                {{ item["before_emotion"] }}
+
+                                →
+
+                                {{ item["after_emotion"] }}
+
+                            </div>
+
+                        {% endif %}
+
+
+                        {% if item["before_intensity"] is not none
+                              and item["after_intensity"] is not none %}
+
+                            <div class="feedback-detail">
+
+                                <strong>
+                                    Intensity:
+                                </strong>
+
+                                {{ item["before_intensity"] }}
+
+                                →
+
+                                {{ item["after_intensity"] }}
+
+                            </div>
+
+                        {% endif %}
+
+
+                        {% if item["comment"] %}
+
+                            <div class="feedback-comment">
+
+                                <strong>
+                                    Comment:
+                                </strong>
+
+                                "{{ item["comment"] }}"
+
+                            </div>
+
+                        {% endif %}
+
+
+                    </div>
 
                 {% endfor %}
 
-            {% else %}
+            </div>
+
+        {% else %}
+
+            <div class="feedback-success analytics-card">
 
                 <p>
-                    No data yet.
+                    No feedback has been submitted yet.
                 </p>
 
-            {% endif %}
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 10. PRODUCT GROWTH INSIGHTS -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                PRODUCT DEVELOPMENT
+            </p>
+
+            <h2>
+                Product Growth Insights
+            </h2>
 
         </div>
 
-    </div>
 
-</section>
+        <div class="feedback-success info-card">
 
+            <p>
+                The Creator Dashboard can be used to identify
+                broad patterns that may help guide future
+                improvements to RationalMind.
+            </p>
 
-<!-- ================================================= -->
-<!-- FEEDBACK -->
-<!-- ================================================= -->
+            <p>
+                Repeated emotional transitions, frequently
+                reported starting states, ending states,
+                feedback ratings, and user comments can help
+                identify which parts of the experience users
+                find useful and where the app may need improvement.
+            </p>
 
-<section>
-
-    <h2>Recent User Feedback</h2>
-
-    <p>
-        Feedback is shown without usernames or email
-        addresses. Comments are included to help identify
-        qualitative patterns that numerical metrics may miss.
-    </p>
-
-
-    {% if recent_feedback %}
-
-        <div class="feedback-list">
-
-            {% for item in recent_feedback %}
-
-                <div class="feedback-success">
-
-
-                    <!-- RATING -->
-
-                    <h3>
-
-                        {{ item["rating"] }}/5
-
-                    </h3>
-
-
-                    <!-- EMOTION TRANSITION -->
-
-                    {% if item["before_emotion"]
-                          and item["after_emotion"] %}
-
-                        <p>
-
-                            <strong>
-                                Emotional transition:
-                            </strong>
-
-                            {{ item["before_emotion"] }}
-
-                            →
-
-                            {{ item["after_emotion"] }}
-
-                        </p>
-
-                    {% endif %}
-
-
-                    <!-- INTENSITY -->
-
-                    {% if item["before_intensity"] is not none
-                          and item["after_intensity"] is not none %}
-
-                        <p>
-
-                            <strong>
-                                Intensity:
-                            </strong>
-
-                            {{ item["before_intensity"] }}
-
-                            →
-
-                            {{ item["after_intensity"] }}
-
-                        </p>
-
-                    {% endif %}
-
-
-                    <!-- COMMENT -->
-
-                    {% if item["comment"] %}
-
-                        <p>
-
-                            <strong>
-                                Comment:
-                            </strong>
-
-                            "{{ item["comment"] }}"
-
-                        </p>
-
-                    {% endif %}
-
-
-                    <!-- DATE -->
-
-                    <small>
-
-                        {{ item["created_at"] }}
-
-                    </small>
-
-                </div>
-
-            {% endfor %}
+            <p>
+                These signals should be evaluated alongside
+                additional data as the number of users grows.
+            </p>
 
         </div>
 
-    {% else %}
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 11. METHODOLOGY -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                METHODOLOGY
+            </p>
+
+            <h2>
+                How the Analysis Works
+            </h2>
+
+        </div>
+
+
+        <div class="feedback-success info-card">
+
+            <p>
+                <strong>Negative emotions:</strong>
+                movement toward zero is interpreted as a reduction
+                in reported intensity.
+            </p>
+
+            <p>
+                <strong>Positive emotions:</strong>
+                an increase in reported positive intensity is
+                interpreted as movement in the intended direction.
+            </p>
+
+            <p>
+                <strong>Improved:</strong>
+                the reported intensity moved in the intended direction.
+            </p>
+
+            <p>
+                <strong>No meaningful change:</strong>
+                the reported intensity remained the same.
+            </p>
+
+            <p>
+                <strong>Worsened:</strong>
+                the reported intensity moved in the opposite direction.
+            </p>
+
+            <p>
+                Only reflections with corresponding feedback and
+                valid before-and-after intensity values are included
+                in before-and-after comparisons.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 12. PRIVACY -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+
+            <p class="eyebrow">
+                PRIVACY
+            </p>
+
+            <h2>
+                Privacy & Data Protection
+            </h2>
+
+        </div>
+
+
+        <div class="feedback-success info-card creator-privacy">
+
+            <strong>
+                Creator analytics are designed around aggregate
+                information rather than individual user monitoring.
+            </strong>
+
+            <p>
+                Usernames and email addresses are not displayed
+                in this dashboard.
+            </p>
+
+            <p>
+                Individual reflection content is not displayed
+                as part of the analytics.
+            </p>
+
+            <p>
+                Emotional measurements and feedback are used to
+                understand aggregate patterns in the RationalMind
+                experience.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- 13. LIMITATIONS -->
+    <!-- ========================================================= -->
+
+    <section class="analytics-section analytics-footnote">
 
         <p>
-            No feedback has been submitted yet.
+
+            <small>
+
+                <strong>Important:</strong>
+                RationalMind analytics represent self-reported
+                experiences. They describe patterns in the
+                collected data and do not establish that
+                RationalMind caused the reported changes.
+                Small datasets may produce unstable patterns,
+                so conclusions should become stronger only as
+                more data is collected.
+
+            </small>
+
         </p>
 
-    {% endif %}
-
-</section>
+    </section>
 
 
-<!-- ================================================= -->
-<!-- WHAT THIS DATA CAN HELP WITH -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Product Growth Insights</h2>
-
-    <div class="feedback-success">
-
-        <p>
-            The Creator Dashboard can be used to identify
-            broad patterns that may help guide future
-            improvements to RationalMind.
-        </p>
-
-        <p>
-            For example, repeated emotional transitions,
-            frequently reported starting states, feedback
-            ratings, and user comments can help identify
-            which parts of the experience users find useful
-            and where the app may need improvement.
-        </p>
-
-        <p>
-            These signals should be evaluated alongside
-            additional data as the number of users grows.
-        </p>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- METHODOLOGY -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>How the Analysis Works</h2>
-
-    <div class="feedback-success">
-
-        <p>
-            <strong>Negative emotions:</strong>
-            movement toward zero is interpreted as a
-            reduction in reported intensity.
-        </p>
-
-        <p>
-            <strong>Positive emotions:</strong>
-            an increase in reported positive intensity is
-            interpreted as movement in the intended direction.
-        </p>
-
-        <p>
-            <strong>Improved:</strong>
-            the reported intensity moved in the intended
-            direction.
-        </p>
-
-        <p>
-            <strong>No meaningful change:</strong>
-            the reported intensity remained the same.
-        </p>
-
-        <p>
-            <strong>Worsened:</strong>
-            the reported intensity moved in the opposite
-            direction.
-        </p>
-
-        <p>
-            Only reflections with corresponding feedback
-            and valid before-and-after intensity values are
-            included in before-and-after comparisons.
-        </p>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- PRIVACY -->
-<!-- ================================================= -->
-
-<section>
-
-    <h2>Privacy & Data Protection</h2>
-
-    <div class="feedback-success">
-
-        <p>
-            Creator analytics are designed around aggregate
-            information rather than individual user
-            monitoring.
-        </p>
-
-        <p>
-            Usernames and email addresses are not displayed
-            in this dashboard.
-        </p>
-
-        <p>
-            Individual reflection content is not displayed
-            as part of the analytics.
-        </p>
-
-        <p>
-            Emotional measurements and feedback are used to
-            understand aggregate patterns in the RationalMind
-            experience.
-        </p>
-
-    </div>
-
-</section>
-
-
-<!-- ================================================= -->
-<!-- LIMITATION -->
-<!-- ================================================= -->
-
-<section>
-
-    <p>
-
-        <small>
-
-            <strong>Important:</strong>
-            RationalMind analytics represent self-reported
-            experiences. They describe patterns in the
-            collected data and do not establish that
-            RationalMind caused the reported changes.
-            Small datasets may produce unstable patterns,
-            so conclusions should become stronger only as
-            more data is collected.
-
-        </small>
-
-    </p>
-
-</section>
+</main>
 
 {% endblock %}
