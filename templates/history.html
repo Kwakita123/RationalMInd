@@ -8,6 +8,11 @@ History & Growth | RationalMind
 
 <main class="page-container">
 
+
+    <!-- ================================================= -->
+    <!-- HEADER -->
+    <!-- ================================================= -->
+
     <section class="dashboard-header">
 
         <p class="eyebrow">
@@ -20,37 +25,36 @@ History & Growth | RationalMind
 
         <p>
             Review your reflections and decisions over time.
-            Look back at how you thought, felt, reasoned,
-            and responded.
+            See what RationalMind noticed across your experiences
+            and choices.
         </p>
 
     </section>
 
 
     <!-- ================================================= -->
-    <!-- PRIVACY NOTICE -->
+    <!-- PRIVACY -->
     <!-- ================================================= -->
 
     <section class="privacy-notice">
 
         <strong>
-            Your history is private.
+            🔒 Your history is private.
         </strong>
 
         <p>
-            Your reflections, decisions, reasoning, and other
-            personal responses shown here are only available
-            to you. The creator cannot view the information
-            stored in your history, and it is not shared with
-            other users. Limited anonymous emotional data,
-            such as emotion and intensity, may be used to
-            understand overall patterns without identifying you.
+            Your personal reflections, decisions, reasoning,
+            and other written responses shown here are only
+            available to you. The creator cannot view your
+            private entries.
         </p>
 
     </section>
 
 
+    <!-- ================================================= -->
     <!-- REFLECTION HISTORY -->
+    <!-- ================================================= -->
 
     <section class="history-section">
 
@@ -62,20 +66,25 @@ History & Growth | RationalMind
             Reflection History
         </h2>
 
+
         {% if reflections %}
 
             {% for reflection in reflections %}
 
             <article class="recent-card">
 
+
                 <div class="date">
                     {{ reflection["created_at"] }}
                 </div>
+
 
                 <h3>
                     Daily Reflection
                 </h3>
 
+
+                <!-- SITUATION -->
 
                 <div class="history-item">
 
@@ -90,10 +99,12 @@ History & Growth | RationalMind
                 </div>
 
 
+                <!-- EMOTION -->
+
                 <div class="history-item">
 
                     <strong>
-                        What are you feeling?
+                        Emotion
                     </strong>
 
                     <p>
@@ -101,17 +112,32 @@ History & Growth | RationalMind
                     </p>
 
                     <p>
-                        <strong>Intensity:</strong>
-                        {{ reflection["intensity"] }}
+
+                        <strong>
+                            Intensity:
+                        </strong>
+
+                        {% if reflection["intensity"]|int > 0 %}
+
+                            +{{ reflection["intensity"] }}
+
+                        {% else %}
+
+                            {{ reflection["intensity"] }}
+
+                        {% endif %}
+
                     </p>
 
                 </div>
 
 
+                <!-- THOUGHT -->
+
                 <div class="history-item">
 
                     <strong>
-                        What thought is behind the emotion?
+                        Thought
                     </strong>
 
                     <p>
@@ -120,6 +146,10 @@ History & Growth | RationalMind
 
                 </div>
 
+
+                <!-- EVIDENCE -->
+
+                {% if reflection["evidence"] %}
 
                 <div class="history-item">
 
@@ -133,11 +163,17 @@ History & Growth | RationalMind
 
                 </div>
 
+                {% endif %}
+
+
+                <!-- ALTERNATIVE -->
+
+                {% if reflection["alternative"] %}
 
                 <div class="history-item">
 
                     <strong>
-                        What else could be true?
+                        Alternative Perspective
                     </strong>
 
                     <p>
@@ -146,11 +182,17 @@ History & Growth | RationalMind
 
                 </div>
 
+                {% endif %}
+
+
+                <!-- RESPONSE -->
+
+                {% if reflection["response"] %}
 
                 <div class="history-item">
 
                     <strong>
-                        What response aligns with your goals?
+                        Response
                     </strong>
 
                     <p>
@@ -159,13 +201,17 @@ History & Growth | RationalMind
 
                 </div>
 
+                {% endif %}
+
+
+                <!-- INSIGHT -->
 
                 {% if reflection["insights"] %}
 
                 <div class="history-item">
 
                     <strong>
-                        What did you learn?
+                        Insight
                     </strong>
 
                     <p>
@@ -176,9 +222,62 @@ History & Growth | RationalMind
 
                 {% endif %}
 
+
+                <!-- ================================================= -->
+                <!-- RATIONALMIND ANALYSIS -->
+                <!-- ================================================= -->
+
+                {% if reflection["analysis_summary"] or reflection["analysis"] %}
+
+                <section class="analysis-card">
+
+                    <p class="eyebrow">
+                        RATIONALMIND SUMMARY
+                    </p>
+
+                    <h3>
+                        What RationalMind noticed
+                    </h3>
+
+
+                    <!-- SUMMARY -->
+
+                    {% if reflection["analysis_summary"] %}
+
+                    <div class="ai-analysis">
+                        {{ reflection["analysis_summary"] }}
+                    </div>
+
+                    {% endif %}
+
+
+                    <!-- FULL ANALYSIS -->
+
+                    {% if reflection["analysis"] %}
+
+                    <details class="full-analysis">
+
+                        <summary>
+                            View full analysis
+                        </summary>
+
+                        <div class="ai-analysis full-analysis-content">
+                            {{ reflection["analysis"] }}
+                        </div>
+
+                    </details>
+
+                    {% endif %}
+
+                </section>
+
+                {% endif %}
+
+
             </article>
 
             {% endfor %}
+
 
         {% else %}
 
@@ -199,7 +298,9 @@ History & Growth | RationalMind
     </section>
 
 
+    <!-- ================================================= -->
     <!-- DECISION HISTORY -->
+    <!-- ================================================= -->
 
     <section class="history-section">
 
@@ -211,25 +312,32 @@ History & Growth | RationalMind
             Decision History
         </h2>
 
+
         {% if decisions %}
 
             {% for decision in decisions %}
 
             <article class="recent-card">
 
+
+                <!-- DATE -->
+
                 <div class="date">
                     {{ decision["created_at"] }}
                 </div>
+
 
                 <h3>
                     Decision Analysis
                 </h3>
 
 
+                <!-- DECISION -->
+
                 <div class="history-item">
 
                     <strong>
-                        What decision were you facing?
+                        The Decision
                     </strong>
 
                     <p>
@@ -239,46 +347,10 @@ History & Growth | RationalMind
                 </div>
 
 
-                <div class="history-item">
-
-                    <strong>
-                        What was your actual goal?
-                    </strong>
-
-                    <p>
-                        {{ decision["goal"] }}
-                    </p>
-
-                </div>
-
-
-                <div class="history-item">
-
-                    <strong>
-                        What are the facts?
-                    </strong>
-
-                    <p>
-                        {{ decision["facts"] }}
-                    </p>
-
-                </div>
-
-
-                <div class="history-item">
-
-                    <strong>
-                        What assumptions were you making?
-                    </strong>
-
-                    <p>
-                        {{ decision["assumptions"] }}
-                    </p>
-
-                </div>
-
+                <!-- OPTIONS -->
 
                 <div class="decision-history-options">
+
 
                     <div class="option-card">
 
@@ -289,26 +361,6 @@ History & Growth | RationalMind
                         <h3>
                             {{ decision["option_a"] }}
                         </h3>
-
-                        <p>
-                            <strong>
-                                Potential Benefits
-                            </strong>
-                        </p>
-
-                        <p>
-                            {{ decision["benefits_a"] }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Potential Drawbacks
-                            </strong>
-                        </p>
-
-                        <p>
-                            {{ decision["drawbacks_a"] }}
-                        </p>
 
                     </div>
 
@@ -323,61 +375,37 @@ History & Growth | RationalMind
                             {{ decision["option_b"] }}
                         </h3>
 
-                        <p>
-                            <strong>
-                                Potential Benefits
-                            </strong>
-                        </p>
-
-                        <p>
-                            {{ decision["benefits_b"] }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Potential Drawbacks
-                            </strong>
-                        </p>
-
-                        <p>
-                            {{ decision["drawbacks_b"] }}
-                        </p>
-
                     </div>
 
+
                 </div>
 
+
+                <!-- PRIORITIES -->
+
+                {% if decision["priorities"] %}
 
                 <div class="history-item">
 
                     <strong>
-                        Short-Term Consequences
+                        What mattered most?
                     </strong>
 
                     <p>
-                        {{ decision["short_term"] }}
+                        {{ decision["priorities"] }}
                     </p>
 
                 </div>
 
+                {% endif %}
+
+
+                <!-- CHOICE -->
 
                 <div class="history-item">
 
                     <strong>
-                        Long-Term Consequences
-                    </strong>
-
-                    <p>
-                        {{ decision["long_term"] }}
-                    </p>
-
-                </div>
-
-
-                <div class="history-item">
-
-                    <strong>
-                        Final Choice
+                        Your Choice
                     </strong>
 
                     <p>
@@ -386,6 +414,8 @@ History & Growth | RationalMind
 
                 </div>
 
+
+                <!-- REASONING -->
 
                 <div class="history-item">
 
@@ -399,9 +429,62 @@ History & Growth | RationalMind
 
                 </div>
 
+
+                <!-- ================================================= -->
+                <!-- RATIONALMIND ANALYSIS -->
+                <!-- ================================================= -->
+
+                {% if decision["analysis_summary"] or decision["analysis"] %}
+
+                <section class="analysis-card">
+
+                    <p class="eyebrow">
+                        RATIONALMIND SUMMARY
+                    </p>
+
+                    <h3>
+                        What RationalMind noticed
+                    </h3>
+
+
+                    <!-- SUMMARY -->
+
+                    {% if decision["analysis_summary"] %}
+
+                    <div class="ai-analysis">
+                        {{ decision["analysis_summary"] }}
+                    </div>
+
+                    {% endif %}
+
+
+                    <!-- FULL ANALYSIS -->
+
+                    {% if decision["analysis"] %}
+
+                    <details class="full-analysis">
+
+                        <summary>
+                            View full analysis
+                        </summary>
+
+                        <div class="ai-analysis full-analysis-content">
+                            {{ decision["analysis"] }}
+                        </div>
+
+                    </details>
+
+                    {% endif %}
+
+                </section>
+
+                {% endif %}
+
+
             </article>
 
             {% endfor %}
+
 
         {% else %}
 
@@ -422,7 +505,9 @@ History & Growth | RationalMind
     </section>
 
 
+    <!-- ================================================= -->
     <!-- PRINCIPLE -->
+    <!-- ================================================= -->
 
     <section class="principle-card">
 
@@ -440,5 +525,34 @@ History & Growth | RationalMind
 
 
 </main>
+
+
+<style>
+
+    .full-analysis {
+        margin-top: 16px;
+    }
+
+
+    .full-analysis summary {
+        cursor: pointer;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+
+    .full-analysis-content {
+        white-space: pre-line;
+        line-height: 1.7;
+        margin-top: 12px;
+    }
+
+
+    .ai-analysis {
+        white-space: pre-line;
+        line-height: 1.7;
+    }
+
+</style>
 
 {% endblock %}
